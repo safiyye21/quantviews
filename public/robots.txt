@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://quantview.co.uk/sitemap.xml
