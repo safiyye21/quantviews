@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <meta name="description" content="Project how an initial amount and regular contributions could grow at a constant annual rate.">
+  <link rel="canonical" href="https://quantview.co.uk/tools/compound-growth-calculator/">
+  <title>Compound growth calculator | QuantView</title>
+  <link rel="stylesheet" href="/assets/site.css?v=3">
+  <link rel="stylesheet" href="/assets/workspace.css?v=1">
+  <script type="module" src="/assets/calculators.js?v=1"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <a class="brand" href="/"><span class="brand-mark">Q</span><span><strong>QuantView</strong><small>MARKET TOOLS</small></span></a>
+    <a class="header-link" href="/tools/">All tools</a>
+  </header>
+  <main class="page-shell content-page calculator-page" id="main">
+    <h1>Compound growth calculator</h1>
+    <p>Project how an initial amount and regular contributions could grow at a constant annual rate.</p>
+    <div class="calculator-layout">
+      <form class="panel advanced-form" id="advanced-calculator" data-calculator="compound-growth-calculator">
+        <div class="form-grid">
+          <label>Currency<select name="currency"><option value="USD">USD</option><option value="GBP">GBP</option><option value="EUR">EUR</option><option value="JPY">JPY</option><option value="CHF">CHF</option><option value="CAD">CAD</option><option value="AUD">AUD</option><option value="NZD">NZD</option></select></label>
+          <label>Starting amount<input name="principal" type="number" inputmode="decimal" min="0" step="any" value="1000" required></label>
+          <label>Contribution per period<input name="contribution" type="number" inputmode="decimal" min="0" step="any" value="100" required></label>
+          <label>Nominal annual return (%)<input name="rate" type="number" inputmode="decimal" min="-99.99" max="1000" step="any" value="5" required></label>
+          <label>Years<input name="years" type="number" inputmode="decimal" min="1" max="100" step="1" value="10" required></label>
+          <label>Compounding and contributions<select name="frequency"><option value="12">Monthly</option><option value="4">Quarterly</option><option value="1">Annually</option></select></label>
+          <label>Contribution timing<select name="timing"><option value="end">End of period</option><option value="start">Start of period</option></select></label>
+        </div>
+        <button class="primary-button" type="submit">Project growth</button>
+        <p class="field-error" role="alert" hidden></p>
+      </form>
+      <section class="panel calculator-results" aria-labelledby="results-heading" aria-live="polite">
+        <h2 id="results-heading">Estimate</h2>
+        <dl class="calculator-metrics">
+          <div><dt>Projected ending balance</dt><dd data-result="value">—</dd></div>
+          <div><dt>Total contributed</dt><dd data-result="contributed">—</dd></div>
+          <div><dt>Change from investment returns</dt><dd data-result="growth">—</dd></div>
+          <div><dt>Effective annual return</dt><dd data-result="realised">—</dd></div>
+        </dl>
+      </section>
+    </div>
+    <p class="fine-print">This projection uses a constant rate and assumes contributions are made as scheduled. It excludes taxes, fees and inflation.</p>
+    <p><a href="/risk-disclosure/">Read the risk disclosure</a></p>
+  </main>
+  <footer class="site-footer"><div class="footer-brand">© 2026 QuantView</div><nav aria-label="Footer"><a href="/">Terminal</a><a href="/tools/">Tools</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></nav></footer>
+</body>
+</html>

@@ -5,18 +5,27 @@
   const $ = (id) => document.getElementById(id);
   const money = (value) => '$' + value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-  function renderTradingView(symbol) {
-    currentSymbol = symbol;
-    $('chart-title').textContent = `${symbol.split(':').pop()} · ${symbol}`;
+  function renderChart(symbol) {
     const chart = $('tradingview_chart');
-    const gauge = $('gauge_container');
     chart.replaceChildren();
-    gauge.replaceChildren();
     if (!window.TradingView || typeof window.TradingView.widget !== 'function') {
       chart.textContent = 'The chart provider could not be loaded. Please check your connection and try again.';
       return;
     }
-    new window.TradingView.widget({ autosize: true, symbol, interval: 'D', timezone: 'Etc/UTC', theme: 'dark', style: '1', locale: 'en', toolbar_bg: '#151924', enable_publishing: false, allow_symbol_change: true, container_id: 'tradingview_chart' });
+    const study = $('chart-study').value;
+    new window.TradingView.widget({
+      autosize: true, symbol, interval: 'D', timezone: 'Etc/UTC', theme: 'dark', style: '1',
+      locale: 'en', toolbar_bg: '#151924', enable_publishing: false, allow_symbol_change: true,
+      container_id: 'tradingview_chart', studies: study ? [study] : [],
+    });
+  }
+
+  function renderTradingView(symbol) {
+    currentSymbol = symbol;
+    $('chart-title').textContent = `${symbol.split(':').pop()} · ${symbol}`;
+    renderChart(symbol);
+    const gauge = $('gauge_container');
+    gauge.replaceChildren();
     const wrapper = document.createElement('div');
     wrapper.className = 'tradingview-widget-container';
     const inner = document.createElement('div');
@@ -84,6 +93,25 @@
       renderTradingView(symbol);
     });
     document.querySelectorAll('[data-symbol]').forEach((button) => button.addEventListener('click', () => renderTradingView(button.dataset.symbol)));
+    $('chart-study').addEventListener('change', () => renderChart(currentSymbol));
+    $('screener-market').addEventListener('change', (event) => {
+      const source = $('screener-frame');
+      const config = {
+        width: '100%', height: 520, defaultColumn: 'overview', defaultScreen: 'general',
+        market: event.currentTarget.value, showToolbar: true, colorTheme: 'dark', isTransparent: false, locale: 'en',
+      };
+      const widget = document.createElement('div');
+      widget.className = 'tradingview-widget-container';
+      const inner = document.createElement('div');
+      inner.className = 'tradingview-widget-container__widget';
+      const script = document.createElement('script');
+      script.src = 'https://s3.tradingview.com/external-embedding/embed-widget-screener.js';
+      script.async = true;
+      script.text = JSON.stringify(config);
+      widget.append(inner, script);
+      source.replaceChildren(widget);
+    });
+
     $('btn-long').addEventListener('click', () => setDirection('LONG'));
     $('btn-short').addEventListener('click', () => setDirection('SHORT'));
     ['calc-entry', 'calc-exit', 'calc-size', 'calc-leverage', 'calc-fees'].forEach((id) => $(id).addEventListener('input', calculate));
@@ -99,6 +127,7 @@
       calculate();
     }
     calculate();
-    renderTradingView(currentSymbol);
+    const requested = new URLSearchParams(location.search).get('symbol');
+    renderTradingView((requested && normaliseSymbol(requested)) || currentSymbol);
   });
 })();

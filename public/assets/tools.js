@@ -42,20 +42,4 @@
     showResult('margin', '$' + format(positionValue / leverage),
       `Position value: $${format(positionValue)} · Leverage: ${leverage}×. Contract multipliers and provider rules are excluded.`);
   });
-
-  byId('calculate-rr')?.addEventListener('click', () => {
-    const entry = byId('rr-entry').valueAsNumber;
-    const stop = byId('rr-stop').valueAsNumber;
-    const target = byId('rr-target').valueAsNumber;
-    const isLong = byId('rr-direction').value === 'long';
-    const risk = isLong ? entry - stop : stop - entry;
-    const reward = isLong ? target - entry : entry - target;
-    if (![entry, stop, target].every(Number.isFinite) || entry <= 0 || risk <= 0 || reward <= 0) {
-      showResult('rr', '—', 'For a long, stop must be below entry and target above it. For a short, the reverse applies.');
-      return;
-    }
-
-    showResult('rr', `${(reward / risk).toFixed(2)} : 1`,
-      `Risk distance: ${format(risk)} · Reward distance: ${format(reward)}. This is a price-distance ratio, not a probability.`);
-  });
 })();

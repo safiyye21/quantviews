@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <meta name="description" content="Keep a trading journal, track portfolios and review your trading performance with QuantView.">
+  <link rel="canonical" href="https://quantview.co.uk/pro/">
+  <link rel="stylesheet" href="/assets/site.css?v=3">
+  <link rel="stylesheet" href="/assets/workspace.css?v=3">
+  <script type="module" src="/assets/pro.js?v=3"></script>
+  <title>QuantView Pro | Trading workspace</title>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <a class="brand" href="/" aria-label="QuantView home"><span class="brand-mark">Q</span><span><strong>QuantView</strong><small>QUANTVIEW PRO</small></span></a>
+    <nav class="workspace-nav" aria-label="Main"><a class="header-link" href="/">Terminal</a><a class="header-link" href="/tools/">Calculators</a></nav>
+  </header>
+  <main id="main" class="page-shell pro-page">
+    <section class="pro-intro">
+      <div><h1>Trading workspace</h1><p>Record trades, track holdings and review your results.</p></div>
+      <div class="pro-account" id="account-bar" hidden><span id="account-email"></span><button type="button" class="secondary-button" id="sign-out">Sign out</button></div>
+    </section>
+    <p id="status" class="workspace-status" role="status">Checking your session…</p>
+    <section id="account-panel" class="panel workspace-card account-panel" hidden>
+      <h2 id="account-heading">Sign in</h2>
+      <form id="account-form">
+        <div class="form-grid">
+          <label id="email-field">Email address<input type="email" name="email" autocomplete="email" maxlength="254" required></label>
+          <label id="password-field">Password<input type="password" name="password" autocomplete="current-password" maxlength="128" required></label>
+        </div>
+        <button type="submit" class="primary-button" id="account-submit">Sign in</button>
+      </form>
+      <div class="account-actions">
+        <button type="button" class="text-button" data-auth="signup">Create an account</button>
+        <button type="button" class="text-button" data-auth="request-recovery">Reset password</button>
+        <button type="button" class="text-button" data-auth="login" hidden>Back to sign in</button>
+      </div>
+      <p class="fine-print">See the <a href="/privacy/">privacy notice</a> and <a href="/terms/">terms</a>.</p>
+    </section>
+    <section class="panel workspace-card public-plan" id="public-plan" hidden>
+      <h2>QUANTVIEW Premium Elite</h2>
+      <p class="plan-price">£9.99 <small>/ month</small></p>
+      <p>Monthly subscription in GBP. Cancel anytime.</p>
+      <p class="fine-print">Sign in to subscribe and unlock saved portfolios, performance analytics, watchlists, price alerts, risk management and AI trade reviews.</p>
+    </section>
+    <div id="pro-workspace" hidden>
+      <nav class="pro-sections" aria-label="Workspace">
+        <a href="#journal" aria-current="location">Trading journal</a>
+        <a href="#portfolios">Portfolios</a>
+        <a href="#performance">Performance</a>
+        <a href="#watchlists">Watchlists</a>
+        <a href="#alerts">Price alerts <span id="alert-count" class="alert-count" hidden></span></a>
+        <a href="#risk">Risk dashboard</a>
+        <a href="#membership">Membership</a>
+      </nav>
+      <section id="journal" class="workspace-section" aria-labelledby="journal-heading">
+        <div class="workspace-section-header"><div><h2 id="journal-heading">Trading journal</h2><p>Log closed trades for linear instruments. Use the same currency for prices and fees.</p></div></div>
+        <div class="pro-grid">
+          <section class="panel workspace-card" aria-labelledby="trade-form-title">
+            <h3 id="trade-form-title">Add closed trade</h3>
+            <form id="trade-form">
+              <div class="form-grid">
+                <label>Symbol<input name="symbol" maxlength="32" required placeholder="e.g. AAPL"></label>
+                <label>Close date<input name="closedOn" type="date" min="1900-01-01" max="2100-12-31" required></label>
+                <label>Direction<select name="side"><option value="long">Long</option><option value="short">Short</option></select></label>
+                <label>Currency<select name="currency" data-currency></select></label>
+                <label>Entry price<input name="entry" type="number" min="0.00000001" max="1000000000" step="any" required></label>
+                <label>Exit price<input name="exit" type="number" min="0" max="1000000000" step="any" required></label>
+                <label>Units<input name="units" type="number" min="0.00000001" max="1000000000" step="any" required></label>
+                <label>Round-trip fees<input name="fees" type="number" min="0" max="1000000000" step="any" value="0" required></label>
+                <label class="wide-field">Notes <span class="sr-only">(optional)</span><textarea name="notes" maxlength="1200" rows="3" placeholder="Trade setup or what you learned"></textarea></label>
+              </div>
+              <div class="form-actions"><button class="primary-button" type="submit">Save trade</button><button class="secondary-button cancel-edit" type="button" hidden>Cancel edit</button></div>
+            </form>
+          </section>
+          <section class="panel workspace-card" aria-labelledby="trade-history-title">
+            <h3 id="trade-history-title">Trade history</h3>
+            <div id="trade-history"></div>
+            <section id="trade-review-output" class="trade-review" aria-live="polite" hidden>
+              <h4>AI trade review</h4>
+              <p id="trade-review-text"></p>
+            </section>
+          </section>
+        </div>
+      </section>
+      <section id="portfolios" class="workspace-section" aria-labelledby="portfolios-heading" hidden>
+        <div class="workspace-section-header"><div><h2 id="portfolios-heading">Saved portfolios</h2><p>Track holdings using prices you enter. Each portfolio uses a single currency.</p></div></div>
+        <div class="panel workspace-card" data-locked hidden><p>Saved portfolios are included with Premium Elite.</p><a href="#membership">View membership</a></div>
+        <div class="pro-grid" data-premium-content>
+          <section class="panel workspace-card" aria-labelledby="portfolio-form-title">
+            <h3 id="portfolio-form-title">Create portfolio</h3>
+            <form id="portfolio-form">
+              <div class="form-grid">
+                <label>Portfolio name<input name="name" maxlength="72" required placeholder="e.g. Long-term holdings"></label>
+                <label>Currency<select name="currency" data-currency></select></label>
+              </div>
+              <div class="form-actions"><button class="primary-button" type="submit">Save portfolio</button><button class="secondary-button cancel-edit" type="button" hidden>Cancel edit</button></div>
+            </form>
+            <div id="holding-panel" hidden>
+              <h3 id="holding-form-title">Add holding</h3>
+              <form id="holding-form">
+                <div class="form-grid">
+                  <label class="wide-field">Portfolio<select name="portfolioId" required></select></label>
+                  <label>Symbol<input name="symbol" maxlength="32" required></label>
+                  <label>Units<input name="units" type="number" min="0.00000001" max="1000000000" step="any" required></label>
+                  <label>Average cost per unit<input name="cost" type="number" min="0" max="1000000000" step="any" required></label>
+                  <label>Price per unit<input name="mark" type="number" min="0" max="1000000000" step="any" required></label>
+                  <label>Price date<input name="markedOn" type="date" min="1900-01-01" max="2100-12-31" required></label>
+                </div>
+                <div class="form-actions"><button class="primary-button" type="submit">Save holding</button><button class="secondary-button cancel-edit" type="button" hidden>Cancel edit</button></div>
+              </form>
+            </div>
+          </section>
+          <section class="panel workspace-card" aria-labelledby="portfolio-list-title">
+            <h3 id="portfolio-list-title">Your portfolios</h3>
+            <div id="portfolio-list"></div>
+          </section>
+        </div>
+      </section>
+      <section id="performance" class="workspace-section" aria-labelledby="performance-heading" hidden>
+        <div class="workspace-section-header"><div><h2 id="performance-heading">Performance analytics</h2><p>Review realised results after fees, grouped by currency.</p></div></div>
+        <div class="panel workspace-card" data-locked hidden><p>Performance analytics are included with Premium Elite.</p><a href="#membership">View membership</a></div>
+        <div id="performance-metrics" class="performance-grid" data-premium-content></div>
+      </section>
+      <section id="watchlists" class="workspace-section" aria-labelledby="watchlists-heading" hidden>
+        <div class="workspace-section-header"><h2 id="watchlists-heading">Saved watchlists</h2><p>Group market symbols and open them directly in the terminal.</p></div>
+        <div class="panel workspace-card" data-locked hidden><p>Unlimited saved watchlists are included with Premium Elite.</p><a href="#membership">View membership</a></div>
+        <div class="pro-grid" data-premium-content>
+          <section class="panel workspace-card">
+            <h3>Create watchlist</h3>
+            <form id="watchlist-form">
+              <div class="form-grid"><label class="wide-field">Watchlist name<input name="name" maxlength="72" required></label></div>
+              <div class="form-actions"><button class="primary-button" type="submit">Save watchlist</button></div>
+            </form>
+          </section>
+          <section class="panel workspace-card">
+            <h3>Your watchlists</h3>
+            <div id="watchlist-list"></div>
+          </section>
+        </div>
+      </section>
+      <section id="alerts" class="workspace-section" aria-labelledby="alerts-heading" hidden>
+        <div class="workspace-section-header"><h2 id="alerts-heading">Custom price alerts</h2><p>Get an in-app alert when a checked price meets your target. Prices come from Twelve Data and may be delayed.</p></div>
+        <div class="panel workspace-card" data-locked hidden><p>Price alerts are included with Premium Elite.</p><a href="#membership">View membership</a></div>
+        <div class="pro-grid" data-premium-content>
+          <section class="panel workspace-card">
+            <h3>Create price alert</h3>
+            <p id="alert-availability" class="fine-print"></p>
+            <form id="alert-form">
+              <div class="form-grid">
+                <label>Symbol<input name="symbol" maxlength="32" placeholder="e.g. AAPL or EUR/USD" required></label>
+                <label>Exchange code (optional)<input name="mic" maxlength="4" placeholder="e.g. XNAS"></label>
+                <label>Condition<select name="direction"><option value="above">At or above</option><option value="below">At or below</option></select></label>
+                <label>Target in quote currency<input name="target" type="number" min="0.00000001" max="1000000000000" step="any" required></label>
+              </div>
+              <div class="form-actions"><button class="primary-button" type="submit">Save alert</button></div>
+            </form>
+          </section>
+          <section class="panel workspace-card">
+            <h3>Your alerts</h3>
+            <div id="alerts-list"></div>
+          </section>
+        </div>
+      </section>
+      <section id="risk" class="workspace-section" aria-labelledby="risk-heading" hidden>
+        <div class="workspace-section-header"><h2 id="risk-heading">Risk management dashboard</h2><p>Review realised drawdown and concentration based on the prices saved in your portfolios.</p></div>
+        <div class="panel workspace-card" data-locked hidden><p>The risk dashboard is included with Premium Elite.</p><a href="#membership">View membership</a></div>
+        <div id="risk-summary" class="performance-grid" data-premium-content></div>
+      </section>
+      <section id="membership" class="workspace-section" aria-labelledby="membership-heading" hidden>
+        <div class="workspace-section-header"><h2 id="membership-heading">Membership</h2></div>
+        <section class="panel workspace-card membership-card">
+          <h3>QUANTVIEW Premium Elite</h3>
+          <p class="plan-price">£9.99 <small>/ month</small></p>
+          <p>Monthly subscription in GBP. Cancel anytime.</p>
+          <ul class="plan-benefits"><li>Saved portfolios and performance analytics</li><li>Unlimited saved watchlists and risk management dashboard</li><li>Custom price alerts and AI-assisted reviews of closed trades</li></ul>
+          <p id="membership-status" role="status"></p>
+          <div class="form-actions">
+            <button type="button" class="primary-button" data-billing="checkout" hidden>Subscribe with Stripe</button>
+            <button type="button" class="secondary-button" data-billing="portal" hidden>Manage billing</button>
+            <button type="button" class="secondary-button" data-billing="cancel" hidden>Cancel subscription</button>
+            <button type="button" class="secondary-button" data-billing="resume" hidden>Keep subscription</button>
+          </div>
+        </section>
+      </section>
+    </div>
+  </main>
+  <footer class="site-footer"><div class="footer-brand">© 2026 QuantView</div><nav aria-label="Footer"><a href="/tools/">Tools</a><a href="/risk-disclosure/">Risk disclosure</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></nav></footer>
+</body>
+</html>

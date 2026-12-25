@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <meta name="description" content="Calculate pip value and the distance between two prices for a forex position.">
+  <link rel="canonical" href="https://quantview.co.uk/tools/forex-pip-calculator/">
+  <title>Forex pip calculator | QuantView</title>
+  <link rel="stylesheet" href="/assets/site.css?v=3">
+  <link rel="stylesheet" href="/assets/workspace.css?v=1">
+  <script type="module" src="/assets/calculators.js?v=1"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <a class="brand" href="/"><span class="brand-mark">Q</span><span><strong>QuantView</strong><small>MARKET TOOLS</small></span></a>
+    <a class="header-link" href="/tools/">All tools</a>
+  </header>
+  <main class="page-shell content-page calculator-page" id="main">
+    <h1>Forex pip calculator</h1>
+    <p>Calculate pip value and the distance between two prices for a forex position.</p>
+    <div class="calculator-layout">
+      <form class="panel advanced-form" id="advanced-calculator" data-calculator="forex-pip-calculator">
+        <div class="form-grid">
+          <label>Currency pair<select name="pair"><option value="EURUSD">EUR/USD</option><option value="GBPUSD">GBP/USD</option><option value="USDJPY">USD/JPY</option><option value="USDCHF">USD/CHF</option><option value="USDCAD">USD/CAD</option><option value="AUDUSD">AUD/USD</option><option value="NZDUSD">NZD/USD</option><option value="EURGBP">EUR/GBP</option><option value="EURJPY">EUR/JPY</option><option value="GBPJPY">GBP/JPY</option><option value="AUDJPY">AUD/JPY</option></select></label>
+          <label>Account currency<select name="currency"><option value="USD">USD</option><option value="GBP">GBP</option><option value="EUR">EUR</option><option value="JPY">JPY</option><option value="CHF">CHF</option><option value="CAD">CAD</option><option value="AUD">AUD</option><option value="NZD">NZD</option></select></label>
+          <label>Base currency units<input name="units" type="number" inputmode="decimal" min="0" step="any" value="10000" required></label>
+          <label>Account currency per 1 quote unit<input name="conversion" type="number" inputmode="decimal" min="0" step="any" value="1" required></label>
+          <label>Starting price<input name="entry" type="number" inputmode="decimal" min="0" step="any" value="1.08" required></label>
+          <label>Ending price<input name="exit" type="number" inputmode="decimal" min="0" step="any" value="1.085" required></label>
+        </div>
+        <button class="primary-button" type="submit">Calculate pip value</button>
+        <p class="field-error" role="alert" hidden></p>
+      </form>
+      <section class="panel calculator-results" aria-labelledby="results-heading" aria-live="polite">
+        <h2 id="results-heading">Estimate</h2>
+        <dl class="calculator-metrics">
+          <div><dt>Value per pip in account currency</dt><dd data-result="value">—</dd></div>
+          <div><dt>Value per pip in quote currency</dt><dd data-result="quote">—</dd></div>
+          <div><dt>Price movement</dt><dd data-result="move">—</dd></div>
+          <div><dt>Value of price movement for a long</dt><dd data-result="movementValue">—</dd></div>
+        </dl>
+      </section>
+    </div>
+    <p class="fine-print">One pip is 0.0001 for most currency pairs and 0.01 for JPY-quoted pairs. Use a conversion rate of 1 when the quote and account currencies match. One standard lot is 100,000 base units.</p>
+    <p><a href="/risk-disclosure/">Read the risk disclosure</a></p>
+  </main>
+  <footer class="site-footer"><div class="footer-brand">© 2026 QuantView</div><nav aria-label="Footer"><a href="/">Terminal</a><a href="/tools/">Tools</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></nav></footer>
+</body>
+</html>
