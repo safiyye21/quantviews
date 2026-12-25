@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QuantView Analytics | Live Market Terminal</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📈</text></svg>">
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2142356506761471"
+          crossorigin="anonymous"></script>
+  <style>
+    :root {
+      --bg-dark: #0b0e14;
+      --card-bg: #151924;
+      --border-color: #2a2e3d;
+      --accent-blue: #2962ff;
+      --accent-green: #00c853;
+      --accent-red: #ff5252;
+      --text-main: #e0e6ed;
+      --text-muted: #787b86;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background-color: var(--bg-dark); color: var(--text-main); min-height: 100vh; display: flex; flex-direction: column; }
+
+    header { background-color: var(--card-bg); border-bottom: 1px solid var(--border-color); padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-logo { width: 32px; height: 32px; background: linear-gradient(135deg, #2962ff, #00d2ff); border-radius: 6px; display: flex; align-items: center; justify-content: center; font-weight: bold; color: #fff; }
+    .brand-title { font-size: 1.3rem; font-weight: 700; background: linear-gradient(90deg, #ffffff, #a0c4ff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+    .search-box { display: flex; align-items: center; gap: 8px; background: var(--bg-dark); border: 1px solid var(--border-color); padding: 6px 12px; border-radius: 6px; }
+    .search-box input { background: transparent; border: none; outline: none; color: var(--text-main); font-size: 0.9rem; width: 180px; text-transform: uppercase; }
+    .search-box button { background-color: var(--accent-blue); color: #fff; border: none; padding: 6px 14px; border-radius: 4px; font-weight: 600; cursor: pointer; }
+
+    .ticker-bar { border-bottom: 1px solid var(--border-color); background-color: #131722; }
+    .stock-bar { background-color: var(--card-bg); border-bottom: 1px solid var(--border-color); padding: 8px 24px; display: flex; gap: 10px; overflow-x: auto; align-items: center; }
+    .stock-chip { background: var(--bg-dark); border: 1px solid var(--border-color); color: var(--text-main); padding: 4px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .stock-chip:hover { border-color: var(--accent-blue); color: var(--accent-blue); }
+
+    .container { padding: 16px; display: flex; flex-direction: column; gap: 16px; flex: 1; max-width: 1600px; margin: 0 auto; width: 100%; }
+    .container > .adsbygoogle[data-ad-status="unfilled"] { display: none !important; }
+    .grid-layout { display: grid; grid-template-columns: 2.3fr 1.1fr; gap: 16px; min-height: 600px; }
+    @media (max-width: 1100px) { .grid-layout { grid-template-columns: 1fr; } }
+
+    .card { background-color: var(--card-bg); border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; }
+    .card-header { padding: 12px 16px; border-bottom: 1px solid var(--border-color); font-size: 0.85rem; font-weight: 600; color: var(--text-muted); display: flex; justify-content: space-between; align-items: center; }
+    .card-body { flex: 1; position: relative; min-height: 500px; }
+
+    /* Calculator Styles */
+    .calc-box { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+    .calc-type-toggle { display: flex; gap: 8px; margin-bottom: 4px; }
+    .calc-btn { flex: 1; padding: 10px; border: 1px solid var(--border-color); background: var(--bg-dark); color: var(--text-main); font-weight: bold; border-radius: 4px; cursor: pointer; transition: all 0.2s; }
+    .calc-btn.active-long { background-color: rgba(0, 200, 83, 0.2); border-color: var(--accent-green); color: var(--accent-green); }
+    .calc-btn.active-short { background-color: rgba(255, 82, 82, 0.2); border-color: var(--accent-red); color: var(--accent-red); }
+
+    .input-group { display: flex; flex-direction: column; gap: 4px; }
+    .input-group label { font-size: 0.75rem; color: var(--text-muted); font-weight: 600; }
+    .input-group input, .input-group select { background: var(--bg-dark); border: 1px solid var(--border-color); color: var(--text-main); padding: 8px 10px; border-radius: 4px; outline: none; font-size: 0.9rem; }
+
+    .calc-results { background: var(--bg-dark); border: 1px solid var(--border-color); border-radius: 6px; padding: 12px; margin-top: 8px; display: flex; flex-direction: column; gap: 8px; }
+    .res-row { display: flex; justify-content: space-between; font-size: 0.85rem; }
+    .res-value { font-weight: 700; }
+
+    footer { background-color: var(--card-bg); border-top: 1px solid var(--border-color); padding: 16px 24px; text-align: center; font-size: 0.8rem; color: var(--text-muted); margin-top: auto; }
+  </style>
+  <script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <div class="brand-logo">Q</div>
+      <div class="brand-title">QuantView Analytics</div>
+    </div>
+    <div class="search-box">
+      <input type="text" id="ticker-input" placeholder="Search (e.g. GOLD, AAPL)" onkeypress="if(event.key==='Enter') searchTicker()">
+      <button onclick="searchTicker()">Search</button>
+    </div>
+  </header>
+
+  <!-- Animated Live Ticker Tape -->
+  <div class="ticker-bar">
+    <div class="tradingview-widget-container">
+      <div class="tradingview-widget-container__widget"></div>
+      <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-ticker-tape.js" async>
+      {
+        "symbols": [
+          { "proName": "OANDA:XAUUSD", "title": "Gold" },
+          { "proName": "FOREXCOM:SPXUSD", "title": "S&P 500" },
+          { "proName": "FOREXCOM:NSXUSD", "title": "Nasdaq 100" },
+          { "proName": "NASDAQ:NVDA", "title": "NVIDIA" },
+          { "proName": "NASDAQ:AAPL", "title": "Apple" },
+          { "proName": "NASDAQ:TSLA", "title": "Tesla" },
+          { "proName": "BITSTAMP:BTCUSD", "title": "Bitcoin" },
+          { "proName": "FX_IDC:EURUSD", "title": "EUR/USD" }
+        ],
+        "showSymbolLogo": true, "isTransparent": true, "displayMode": "adaptive", "colorTheme": "dark", "locale": "en"
+      }
+      </script>
+    </div>
+  </div>
+
+  <div class="stock-bar">
+    <span style="font-size:0.75rem; color:var(--text-muted); font-weight:600;">QUICK LOOKUP:</span>
+    <button class="stock-chip" onclick="loadSymbol('OANDA:XAUUSD')">GOLD (XAUUSD)</button>
+    <button class="stock-chip" onclick="loadSymbol('NASDAQ:NVDA')">NVDA</button>
+    <button class="stock-chip" onclick="loadSymbol('NASDAQ:AAPL')">AAPL</button>
+    <button class="stock-chip" onclick="loadSymbol('NASDAQ:TSLA')">TSLA</button>
+    <button class="stock-chip" onclick="loadSymbol('FOREXCOM:SPXUSD')">S&P 500</button>
+    <button class="stock-chip" onclick="loadSymbol('BITSTAMP:BTCUSD')">BITCOIN</button>
+  </div>
+
+  <div class="container">
+    <div class="grid-layout">
+      
+      <!-- Interactive Chart Panel -->
+      <div class="card">
+        <div class="card-header">
+          <span id="chart-symbol-label">TECHNICAL CHART - OANDA:XAUUSD</span>
+          <span style="color:var(--accent-blue);">Interactive Terminal</span>
+        </div>
+        <div class="card-body">
+          <div id="tradingview_chart" style="height:100%;width:100%"></div>
+        </div>
+      </div>
+
+      <!-- Gauges & Profit/Loss Calculator -->
+      <div style="display:flex; flex-direction:column; gap:16px;">
+        
+        <div class="card" style="min-height:410px;">
+          <div class="card-header">
+            <span>TECHNICAL GAUGES</span>
+            <span>Real-Time Signals</span>
+          </div>
+          <div class="card-body" id="gauge_container"></div>
+        </div>
+
+        <!-- Profit Calculator Card -->
+        <div class="card">
+          <div class="card-header">
+            <span>PROFIT & LOSS CALCULATOR</span>
+            <span style="color:var(--accent-green);">Long & Short Trading</span>
+          </div>
+          <div class="calc-box">
+            <!-- Long vs Short Selection -->
+            <div class="calc-type-toggle">
+              <button id="btn-long" class="calc-btn active-long" onclick="setPosType('LONG')">LONG (Buy)</button>
+              <button id="btn-short" class="calc-btn" onclick="setPosType('SHORT')">SHORT (Sell)</button>
+            </div>
+
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+              <div class="input-group">
+                <label>Entry Price ($)</label>
+                <input type="number" id="calc-entry" value="2650" step="any" oninput="calculateProfit()">
+              </div>
+              <div class="input-group">
+                <label>Exit / Target Price ($)</label>
+                <input type="number" id="calc-exit" value="2600" step="any" oninput="calculateProfit()">
+              </div>
+            </div>
+
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+              <div class="input-group">
+                <label>Contracts / Shares</label>
+                <input type="number" id="calc-size" value="10" step="any" oninput="calculateProfit()">
+              </div>
+              <div class="input-group">
+                <label>Leverage / Margin</label>
+                <select id="calc-leverage" onchange="calculateProfit()">
+                  <option value="1">1x (No Leverage)</option>
+                  <option value="2">2x</option>
+                  <option value="5">5x</option>
+                  <option value="10">10x</option>
+                  <option value="20">20x</option>
+                  <option value="50">50x</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="calc-results">
+              <div class="res-row">
+                <span>Position Value:</span>
+                <span class="res-value" id="res-total">$26,500.00</span>
+              </div>
+              <div class="res-row">
+                <span>Net Profit / Loss:</span>
+                <span class="res-value" id="res-profit" style="color:var(--accent-green);">$500.00</span>
+              </div>
+              <div class="res-row">
+                <span>Return on Investment (ROI):</span>
+                <span class="res-value" id="res-roi" style="color:var(--accent-green);">+1.89%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <ins class="adsbygoogle"
+         style="display:block; text-align:center;"
+         data-ad-layout="in-article"
+         data-ad-format="fluid"
+         data-ad-client="ca-pub-2142356506761471"
+         data-ad-slot="9079388321"></ins>
+    <script>
+      (window.adsbygoogle = window.adsbygoogle || []).push({});
+    </script>
+
+    <!-- Screener Section -->
+    <div class="card" style="min-height:500px;">
+      <div class="card-header">
+        <span>GLOBAL MARKET SCREENER</span>
+        <span>Real-Time Overview</span>
+      </div>
+      <div class="card-body">
+        <div class="tradingview-widget-container">
+          <div class="tradingview-widget-container__widget"></div>
+          <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-screener.js" async>
+          {
+            "width": "100%", "height": "480", "defaultColumn": "overview", "defaultScreen": "general", "market": "america", "showToolbar": true, "colorTheme": "dark", "isTransparent": true, "locale": "en"
+          }
+          </script>
+        </div>
+      </div>
+    </div>
+    <!-- horiz -->
+    <ins class="adsbygoogle"
+         style="display:block"
+         data-ad-client="ca-pub-2142356506761471"
+         data-ad-slot="9423691615"
+         data-ad-format="auto"
+         data-full-width-responsive="true"></ins>
+    <script>
+      (window.adsbygoogle = window.adsbygoogle || []).push({});
+    </script>
+  </div>
+
+  <footer>
+    &copy; 2026 QuantView Analytics. Powered by TradingView Engine.
+  </footer>
+
+  <script type="text/javascript">
+    let currentSymbol = "OANDA:XAUUSD";
+    let positionType = "LONG";
+
+    function loadSymbol(symbol) {
+      currentSymbol = symbol;
+      document.getElementById('chart-symbol-label').textContent = "TECHNICAL CHART - " + symbol;
+
+      document.getElementById('tradingview_chart').innerHTML = '';
+      new TradingView.widget({
+        "autosize": true, "symbol": symbol, "interval": "D", "timezone": "Etc/UTC", "theme": "dark", "style": "1", "locale": "en", "toolbar_bg": "#151924", "enable_publishing": false, "allow_symbol_change": true, "container_id": "tradingview_chart"
+      });
+
+      const gaugeBox = document.getElementById('gauge_container');
+      gaugeBox.innerHTML = '';
+      
+      const widgetDiv = document.createElement('div');
+      widgetDiv.className = 'tradingview-widget-container';
+      widgetDiv.style.height = '100%';
+      widgetDiv.style.width = '100%';
+      
+      const innerWidget = document.createElement('div');
+      innerWidget.className = 'tradingview-widget-container__widget';
+      widgetDiv.appendChild(innerWidget);
+
+      const script = document.createElement('script');
+      script.type = 'text/javascript';
+      script.src = 'https://s3.tradingview.com/external-embedding/embed-widget-technical-analysis.js';
+      script.async = true;
+      script.innerHTML = JSON.stringify({
+        "interval": "1m", "width": "100%", "isTransparent": true, "height": "390", "symbol": symbol, "showIntervalTabs": true, "displayMode": "single", "locale": "en", "colorTheme": "dark"
+      });
+      
+      widgetDiv.appendChild(script);
+      gaugeBox.appendChild(widgetDiv);
+    }
+
+    function searchTicker() {
+      const inputVal = document.getElementById('ticker-input').value.trim().toUpperCase();
+      if (!inputVal) return;
+
+      let formattedSymbol = inputVal;
+      if (!inputVal.includes(":")) {
+        if (inputVal === "GOLD" || inputVal === "XAU" || inputVal === "XAUUSD") formattedSymbol = "OANDA:XAUUSD";
+        else if (inputVal === "SILVER" || inputVal === "XAG") formattedSymbol = "OANDA:XAGUSD";
+        else if (inputVal === "BTC" || inputVal === "BITCOIN") formattedSymbol = "BITSTAMP:BTCUSD";
+        else if (inputVal === "SPX" || inputVal === "SP500") formattedSymbol = "FOREXCOM:SPXUSD";
+        else formattedSymbol = "NASDAQ:" + inputVal;
+      }
+      loadSymbol(formattedSymbol);
+    }
+
+    function setPosType(type) {
+      positionType = type;
+      const btnLong = document.getElementById('btn-long');
+      const btnShort = document.getElementById('btn-short');
+      if (type === 'LONG') {
+        btnLong.className = 'calc-btn active-long';
+        btnShort.className = 'calc-btn';
+      } else {
+        btnLong.className = 'calc-btn';
+        btnShort.className = 'calc-btn active-short';
+      }
+      calculateProfit();
+    }
+
+    function calculateProfit() {
+      const entry = parseFloat(document.getElementById('calc-entry').value) || 0;
+      const exit = parseFloat(document.getElementById('calc-exit').value) || 0;
+      const size = parseFloat(document.getElementById('calc-size').value) || 0;
+      const leverage = parseFloat(document.getElementById('calc-leverage').value) || 1;
+
+      const totalVal = entry * size;
+      let netProfit = 0;
+
+      // Flip calculation when position is SHORT
+      if (positionType === 'LONG') {
+        netProfit = (exit - entry) * size * leverage;
+      } else {
+        netProfit = (entry - exit) * size * leverage;
+      }
+
+      const roi = totalVal > 0 ? (netProfit / totalVal) * 100 : 0;
+
+      document.getElementById('res-total').textContent = '$' + totalVal.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+      
+      const resProfitEl = document.getElementById('res-profit');
+      const resRoiEl = document.getElementById('res-roi');
+
+      if (netProfit >= 0) {
+        resProfitEl.style.color = 'var(--accent-green)';
+        resRoiEl.style.color = 'var(--accent-green)';
+        resProfitEl.textContent = '+$' + netProfit.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+        resRoiEl.textContent = '+' + roi.toFixed(2) + '%';
+      } else {
+        resProfitEl.style.color = 'var(--accent-red)';
+        resRoiEl.style.color = 'var(--accent-red)';
+        resProfitEl.textContent = '-$' + Math.abs(netProfit).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+        resRoiEl.textContent = roi.toFixed(2) + '%';
+      }
+    }
+
+    window.onload = function() {
+      loadSymbol(currentSymbol);
+      calculateProfit();
+    };
+  </script>
+</body>
+</html>
+
