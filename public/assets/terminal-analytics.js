@@ -42,7 +42,8 @@ function show(bars, source) {
 
 const exchangeMic = {
   NYSE: 'XNYS', LSE: 'XLON', TSX: 'XTSE', TSXV: 'XTSX',
-  XETR: 'XETR', HKEX: 'XHKG', ASX: 'XASX', SIX: 'XSWX',
+  XETR: 'XETR', HKEX: 'XHKG', ASX: 'XASX', SIX: 'XSWX', TSE: 'XTKS',
+  EURONEXT: 'XPAR', AMEX: 'XASE',
 };
 const mapped = {
   'OANDA:XAUUSD': 'XAU/USD', 'OANDA:XAGUSD': 'XAG/USD', 'FX_IDC:EURUSD': 'EUR/USD',
@@ -73,8 +74,11 @@ export async function loadAnalytics(market) {
   if (market.venue) filters.set('venue', market.venue);
   try {
     let response = await fetch('/api/price-history?' + filters, { signal });
-    if (!response.ok && market.label === 'BITSTAMP:BTCUSD') {
+    if (!response.ok && (market.label === 'BITSTAMP:BTCUSD' || market.symbol === 'BTC/USD')) {
       response = await fetch('/api/price-history?symbol=BTC%2FUSD&venue=coinbase', { signal });
+    }
+    if (!response.ok && (filters.has('mic') || filters.has('exchange'))) {
+      response = await fetch('/api/price-history?' + new URLSearchParams({ symbol: market.symbol }), { signal });
     }
     const result = await response.json();
     if (!response.ok) throw new Error(result.error);

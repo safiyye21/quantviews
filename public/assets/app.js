@@ -1,6 +1,6 @@
 import { setupSearch } from './intelligence.js?v=1';
-import { analyticsMarket, loadAnalytics } from './terminal-analytics.js?v=2';
-import './terminal-account.js?v=1';
+import { analyticsMarket, loadAnalytics } from './terminal-analytics.js?v=3';
+import './terminal-account.js?v=2';
 
 (() => {
   'use strict';

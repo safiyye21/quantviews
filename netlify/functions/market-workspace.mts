@@ -3,17 +3,15 @@ import { getUser } from '@netlify/identity';
 import { and, asc, eq } from 'drizzle-orm';
 import { database } from '../../db/index.js';
 import { watchlists, watchlistSymbols } from '../../db/schema.js';
-import { billingMode, getMembership, requirePremium } from '../lib/billing.js';
 import { checkOrigin, failure, json, objectBody, RequestError, text } from '../lib/http.js';
 
-export default async (request: Request, context: Context) => {
+export default async (request: Request, _context: Context) => {
   try {
     if (request.method !== 'GET' && request.method !== 'POST') return json({ error: 'Method not allowed.' }, 405);
     if (request.method === 'POST') checkOrigin(request);
     const user = await getUser();
     if (!user?.id) return json({ error: 'Sign in to access watchlists.' }, 401);
     const db = database();
-    requirePremium(await getMembership(db, user.id, billingMode(context)));
 
     if (request.method === 'GET') {
       const [lists, symbols] = await Promise.all([

@@ -1,12 +1,8 @@
 import { api, notify } from './pro-api.js?v=1';
 
-const buttons = [...document.querySelectorAll('[data-billing]')];
-const membershipStatus = document.querySelector('#membership-status');
 const watchlistView = document.querySelector('#watchlist-list');
 const addList = document.querySelector('#watchlist-form');
-let membership;
 let loadRevision = 0;
-let reloadWorkspace;
 let live = false;
 
 function create(tag, text, className) {
@@ -23,53 +19,12 @@ function action(label, handler) {
   return button;
 }
 
-export function showPremium(state, reload) {
-  membership = state;
-  reloadWorkspace = reload;
-  const status = membership.cancelScheduled ? 'Cancellation scheduled. Premium access continues through the paid period.'
-    : membership.active ? 'Premium Elite is active.'
-      : membership.canManage ? 'Stripe has a subscription for this account. Manage billing to check its status.'
-        : membership.available ? 'No active subscription.' : 'Stripe checkout is unavailable in this environment.';
-  membershipStatus.textContent = status;
-  for (const button of buttons) {
-    const name = button.dataset.billing;
-    button.hidden = !membership.available || (name === 'checkout' ? membership.canManage
-      : name === 'portal' ? !membership.canManage
-        : name === 'cancel' ? !membership.active || membership.cancelScheduled
-          : !membership.active || !membership.cancelScheduled);
-  }
-  document.querySelectorAll('[data-locked]').forEach(node => { node.hidden = membership.active; });
-  document.querySelectorAll('[data-premium-content]').forEach(node => { node.hidden = !membership.active; });
-}
-
-export function resetPremium() {
-  membership = undefined;
+export function resetWorkspaceViews() {
   live = false;
   loadRevision += 1;
   watchlistView.replaceChildren();
   document.querySelector('#risk-summary').replaceChildren();
   document.querySelector('#trade-review-output').hidden = true;
-}
-
-for (const button of buttons) {
-  button.addEventListener('click', async () => {
-    const name = button.dataset.billing;
-    if (name === 'cancel' && !window.confirm('Cancel renewal at the end of this billing period?')) return;
-    for (const other of buttons) other.disabled = true;
-    try {
-      const result = await api('billing', 'POST', { action: name });
-      if (result.url) {
-        window.location.assign(result.url);
-        return;
-      }
-      await reloadWorkspace();
-      notify(name === 'cancel' ? 'Cancellation scheduled.' : 'Subscription renewal restored.');
-    } catch (error) {
-      notify(error.message, true);
-    } finally {
-      for (const other of buttons) other.disabled = false;
-    }
-  });
 }
 
 async function updateWatchlists(payload, button) {
@@ -125,11 +80,6 @@ function listRecord(list, markets) {
 }
 
 export async function renderWatchlists() {
-  if (!membership?.active) {
-    live = false;
-    loadRevision += 1;
-    return;
-  }
   live = true;
   const current = ++loadRevision;
   try {

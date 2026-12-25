@@ -9,11 +9,16 @@ export async function twelveData(path: 'symbol_search' | 'time_series', params: 
 
   const url = new URL('https://api.twelvedata.com/' + path);
   url.search = new URLSearchParams(params).toString();
-  const response = await fetch(url, {
-    headers: { Authorization: 'apikey ' + key, Accept: 'application/json' },
-    signal: AbortSignal.timeout(6500),
-  });
-  const result = await response.json();
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      headers: { Authorization: 'apikey ' + key, Accept: 'application/json' },
+      signal: AbortSignal.timeout(8000),
+    });
+  } catch {
+    throw new RequestError(503, 'The market data feed is unavailable.');
+  }
+  const result = await response.json().catch(() => null);
   if (response.status === 429 || result?.code === 429) {
     throw new RequestError(429, 'The market data feed is busy. Try again shortly.');
   }

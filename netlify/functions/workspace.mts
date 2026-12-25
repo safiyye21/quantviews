@@ -3,7 +3,6 @@ import { getUser } from '@netlify/identity';
 import { and, asc, desc, eq } from 'drizzle-orm';
 import { database } from '../../db/index.js';
 import { holdings, portfolios, trades } from '../../db/schema.js';
-import { billingMode, getMembership, requirePremium } from '../lib/billing.js';
 import { performanceByCurrency, portfolioSummaries } from '../lib/performance.js';
 import { checkOrigin, failure, json, objectBody, RequestError, text } from '../lib/http.js';
 
@@ -67,7 +66,7 @@ function publicRecord<T extends { ownerId: string }>(record: T) {
   return fields;
 }
 
-export default async (request: Request, context: Context) => {
+export default async (request: Request, _context: Context) => {
   try {
     const method = request.method;
     if (method !== 'GET') checkOrigin(request);
@@ -78,19 +77,17 @@ export default async (request: Request, context: Context) => {
     const ownerId = user.id;
     const db = database();
     if (method === 'GET' && !resource) {
-      const membership = await getMembership(db, ownerId, billingMode(context));
       const terminal = new URL(request.url).searchParams.get('view') === 'terminal';
       const [tradeRows, portfolioRows, holdingRows] = await Promise.all([
         terminal ? [] : db.select().from(trades).where(eq(trades.ownerId, ownerId)).orderBy(desc(trades.closedOn), asc(trades.id)),
-        membership.active ? db.select().from(portfolios).where(eq(portfolios.ownerId, ownerId)).orderBy(asc(portfolios.createdAt)) : [],
-        membership.active ? db.select().from(holdings).where(eq(holdings.ownerId, ownerId)).orderBy(asc(holdings.symbol)) : [],
+        db.select().from(portfolios).where(eq(portfolios.ownerId, ownerId)).orderBy(asc(portfolios.createdAt)),
+        db.select().from(holdings).where(eq(holdings.ownerId, ownerId)).orderBy(asc(holdings.symbol)),
       ]);
       const valuations = portfolioSummaries(portfolioRows, holdingRows);
-      if (terminal) return json({ membership: { active: membership.active, available: membership.available }, valuations });
+      if (terminal) return json({ valuations });
       return json({
-        membership,
         valuations,
-        performance: membership.active ? performanceByCurrency(tradeRows) : [],
+        performance: performanceByCurrency(tradeRows),
         trades: tradeRows.map(publicRecord),
         portfolios: portfolioRows.map(publicRecord),
         holdings: holdingRows.map(publicRecord),
@@ -103,7 +100,6 @@ export default async (request: Request, context: Context) => {
       return json({ error: 'Method not allowed.' }, 405);
     }
 
-    if (resource !== 'trades') requirePremium(await getMembership(db, ownerId, billingMode(context)));
     const body = method === 'DELETE' ? {} : await objectBody(request);
     let changed: { id: string }[];
     switch (resource) {

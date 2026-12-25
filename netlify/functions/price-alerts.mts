@@ -3,7 +3,6 @@ import { getUser } from '@netlify/identity';
 import { and, desc, eq, isNotNull } from 'drizzle-orm';
 import { database } from '../../db/index.js';
 import { priceAlerts } from '../../db/schema.js';
-import { billingMode, getMembership, requirePremium } from '../lib/billing.js';
 import { checkOrigin, failure, json, objectBody, RequestError, text } from '../lib/http.js';
 import { matchesAlert, quoteSettings, twelveDataQuote } from '../lib/quotes.js';
 
@@ -15,7 +14,6 @@ export default async (request: Request, context: Context) => {
     if (!user?.id) return json({ error: 'Sign in to manage price alerts.' }, 401);
 
     const db = database();
-    requirePremium(await getMembership(db, user.id, billingMode(context)));
     const key = quoteSettings();
 
     if (request.method === 'GET') {
@@ -24,7 +22,7 @@ export default async (request: Request, context: Context) => {
         target: priceAlerts.target, quoteCurrency: priceAlerts.quoteCurrency, lastPrice: priceAlerts.lastPrice,
         lastCheckedAt: priceAlerts.lastCheckedAt, triggeredAt: priceAlerts.triggeredAt, seenAt: priceAlerts.seenAt,
       }).from(priceAlerts).where(eq(priceAlerts.ownerId, user.id)).orderBy(desc(priceAlerts.createdAt));
-      return json({ available: Boolean(key), scheduled: billingMode(context) === 'live', records });
+      return json({ available: Boolean(key), scheduled: context.deploy.context === 'production', records });
     }
 
     const body = await objectBody(request);

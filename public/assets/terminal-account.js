@@ -76,10 +76,8 @@ async function load() {
     }
     if (result.status === 401) {
       status.textContent = 'Sign in to see your saved holdings and watchlists.';
-    } else if (!result.data || !result.data.membership.available) {
+    } else if (!result.data) {
       status.textContent = 'Your portfolio and watchlists are temporarily unavailable.';
-    } else if (!result.data.membership.active) {
-      status.textContent = 'Saved portfolios and watchlists are included with Premium Elite.';
     } else {
       showHoldings(result.data.valuations);
       status.textContent = result.data.valuations.length ? 'Based on the prices you last saved.' : 'Create a portfolio to track your holdings here.';
