@@ -25,7 +25,7 @@
     const script = document.createElement('script');
     script.src = 'https://s3.tradingview.com/external-embedding/embed-widget-technical-analysis.js';
     script.async = true;
-    script.text = JSON.stringify({ interval: '1m', width: '100%', isTransparent: true, height: 390, symbol, showIntervalTabs: true, displayMode: 'single', locale: 'en', colorTheme: 'dark' });
+    script.text = JSON.stringify({ interval: '1m', width: '100%', isTransparent: false, height: 390, symbol, showIntervalTabs: true, displayMode: 'single', locale: 'en', colorTheme: 'dark' });
     wrapper.append(script);
     gauge.append(wrapper);
   }
