@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore market charts, technical analysis and practical trading calculators with QuantView. Free tools for stocks, forex, commodities and crypto." />
+  <meta name="theme-color" content="#0b0e14">
+  <link rel="canonical" href="https://quantview.co.uk/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="QuantView | Market tools and trading calculators">
+  <meta property="og:description" content="Market charts, technical analysis and practical trading calculators in one place.">
+  <meta property="og:url" content="https://quantview.co.uk/">
+  <title>QuantView | Market tools and trading calculators</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/site.css">
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2142356506761471" crossorigin="anonymous"></script>
+  <script src="https://s3.tradingview.com/tv.js" defer></script>
+  <script src="/assets/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <a class="brand" href="/" aria-label="QuantView home"><span class="brand-mark">Q</span><span><strong>QuantView</strong><small>MARKET TERMINAL</small></span></a>
+    <form class="symbol-search" id="symbol-search" role="search">
+      <label class="sr-only" for="ticker-input">Search a market symbol</label>
+      <input id="ticker-input" name="symbol" type="search" placeholder="Search symbol (e.g. GOLD, NVDA)" autocomplete="off">
+      <button type="submit">Search</button>
+    </form>
+    <a class="header-link" href="/tools/">Explore tools <span aria-hidden="true">↗</span></a>
+  </header>
+  <main id="main" class="page-shell">
+    <section class="intro-row">
+      <div><p class="eyebrow">MARKETS, MADE CLEARER</p><h1>Your market workspace.</h1><p class="intro-copy">Explore market charts, technical analysis and practical trading calculations in one place.</p></div>
+      <div class="market-note"><span class="status-dot"></span><span>Market data and widgets supplied by third parties</span></div>
+    </section>
+    <nav class="quick-symbols" aria-label="Popular markets">
+      <span class="quick-label">QUICK MARKETS</span>
+      <button class="symbol-chip" data-symbol="OANDA:XAUUSD">Gold <span>XAUUSD</span></button>
+      <button class="symbol-chip" data-symbol="NASDAQ:NVDA">NVIDIA <span>NVDA</span></button>
+      <button class="symbol-chip" data-symbol="NASDAQ:AAPL">Apple <span>AAPL</span></button>
+      <button class="symbol-chip" data-symbol="NASDAQ:TSLA">Tesla <span>TSLA</span></button>
+      <button class="symbol-chip" data-symbol="BITSTAMP:BTCUSD">Bitcoin <span>BTCUSD</span></button>
+      <button class="symbol-chip" data-symbol="FX_IDC:EURUSD">EUR/USD <span>EURUSD</span></button>
+    </nav>
+    <section class="ticker-panel" aria-label="Market ticker"><div class="tradingview-widget-container"><div class="tradingview-widget-container__widget"></div><script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-ticker-tape.js" async>{"symbols":[{"proName":"OANDA:XAUUSD","title":"Gold"},{"proName":"FOREXCOM:SPXUSD","title":"S&P 500"},{"proName":"FOREXCOM:NSXUSD","title":"Nasdaq 100"},{"proName":"NASDAQ:NVDA","title":"NVIDIA"},{"proName":"NASDAQ:AAPL","title":"Apple"},{"proName":"NASDAQ:TSLA","title":"Tesla"},{"proName":"BITSTAMP:BTCUSD","title":"Bitcoin"},{"proName":"FX_IDC:EURUSD","title":"EUR/USD"}],"showSymbolLogo":true,"isTransparent":true,"displayMode":"adaptive","colorTheme":"dark","locale":"en"}</script></div></section>
+    <div class="workspace-grid">
+      <section class="panel chart-panel">
+        <div class="panel-heading"><div><p class="eyebrow">PRICE ACTION</p><h2 id="chart-title">Gold · OANDA:XAUUSD</h2></div><span class="live-tag">CHART</span></div>
+        <div id="tradingview_chart" class="chart-frame" aria-label="Interactive market chart"></div>
+      </section>
+      <div class="side-stack">
+        <section class="panel gauge-panel"><div class="panel-heading"><div><p class="eyebrow">TECHNICAL OVERVIEW</p><h2>Technical analysis</h2></div><span class="live-tag">WIDGET</span></div><div id="gauge_container" class="gauge-frame"></div></section>
+        <section class="panel calculator-panel" id="calculator">
+          <div class="panel-heading"><div><p class="eyebrow">PLAN THE POSITION</p><h2>Profit &amp; loss calculator</h2></div><span class="live-tag">FREE TOOL</span></div>
+          <div class="calculator-body">
+            <div class="direction-switch" role="group" aria-label="Position direction"><button type="button" id="btn-long" class="selected long" aria-pressed="true">Long</button><button type="button" id="btn-short" aria-pressed="false">Short</button></div>
+            <div class="form-grid">
+              <label>Entry price<input id="calc-entry" type="number" inputmode="decimal" min="0" step="any" value="2650"></label>
+              <label>Exit price<input id="calc-exit" type="number" inputmode="decimal" min="0" step="any" value="2700"></label>
+              <label>Units / shares<input id="calc-size" type="number" inputmode="decimal" min="0" step="any" value="10"></label>
+              <label>Leverage<select id="calc-leverage"><option value="1">1×</option><option value="2">2×</option><option value="5">5×</option><option value="10">10×</option><option value="20">20×</option><option value="50">50×</option></select></label>
+              <label class="wide-field">Estimated round-trip fees (quote currency)<input id="calc-fees" type="number" inputmode="decimal" min="0" step="any" value="0"></label>
+            </div>
+            <p id="calc-error" class="field-error" role="alert" hidden></p>
+            <div class="result-box" aria-live="polite">
+              <div class="result-line"><span>Position value</span><strong id="res-total">$26,500.00</strong></div>
+              <div class="result-line"><span>Estimated margin</span><strong id="res-margin">$26,500.00</strong></div>
+              <div class="result-line prominent"><span>Estimated P&amp;L after fees</span><strong id="res-profit">+$500.00</strong></div>
+              <div class="result-line"><span>Return on margin</span><strong id="res-roi">+1.89%</strong></div>
+            </div>
+            <p class="fine-print">Illustrative calculation assumes a linear instrument, one quote-currency unit per unit, and no financing, spread, slippage or tax. Actual contract specifications can change the result.</p>
+          </div>
+        </section>
+      </div>
+    </div>
+    <section class="panel screener-panel"><div class="panel-heading"><div><p class="eyebrow">DISCOVER OPPORTUNITIES</p><h2>Global market screener</h2></div><span class="live-tag">WIDGET</span></div><div class="screener-frame"><div class="tradingview-widget-container"><div class="tradingview-widget-container__widget"></div><script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-screener.js" async>{"width":"100%","height":520,"defaultColumn":"overview","defaultScreen":"general","market":"america","showToolbar":true,"colorTheme":"dark","isTransparent":true,"locale":"en"}</script></div></div></section>
+    <section class="tool-links"><div><p class="eyebrow">BUILT FOR PRACTICAL DECISIONS</p><h2>More ways to work with the markets.</h2></div><a href="/tools/position-size-calculator/">Position sizing <span>↗</span></a><a href="/tools/margin-calculator/">Margin calculator <span>↗</span></a><a href="/tools/risk-reward-calculator/">Risk / reward <span>↗</span></a></section>
+    <div class="ad-slot"><ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-2142356506761471" data-ad-slot="9079388321" data-ad-format="auto" data-full-width-responsive="true"></ins><script>(window.adsbygoogle=window.adsbygoogle||[]).push({});</script></div>
+    <aside class="risk-banner"><strong>Important risk information</strong><p>Trading and investing involve risk. Leverage can magnify losses as well as gains, and you may lose more than your initial margin depending on the product and provider. QuantView provides general information and calculators, not personalised investment advice. <a href="/risk-disclosure/">Read the full risk disclosure</a>.</p></aside>
+  </main>
+  <footer class="site-footer"><div class="footer-brand">© <span id="year">2026</span> QuantView</div><nav aria-label="Footer"><a href="/about/">About</a><a href="/tools/">Tools</a><a href="/risk-disclosure/">Risk disclosure</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/contact/">Contact</a></nav><p>Market widgets and data are provided by third parties. Availability, delays and terms may vary.</p></footer>
+</body>
+</html>
