@@ -1,0 +1,292 @@
+/old-terminal   /   301
+/*              /404.html   404
+
+<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Page not found | QuantView</title><link rel="stylesheet" href="/assets/site.css"></head><body><main class="page-shell content-page"><p class="eyebrow">404 · NOT FOUND</p><h1>This page isn't here.</h1><p>The address may have changed or the page may have been removed.</p><p><a href="/">Return to QuantView</a> or <a href="/tools/">browse the tools</a>.</p></main></body></html>
+
+<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b0e14"><link rel="stylesheet" href="/assets/site.css"><meta name="description" content="Learn about QuantView market tools and educational calculators."><link rel="canonical" href="https://quantview.co.uk/about/"><title>About | QuantView</title></head><body><header class="site-header"><a class="brand" href="/"><span class="brand-mark">Q</span><span><strong>QuantView</strong><small>MARKET TOOLS</small></span></a><a class="header-link" href="/">Back to terminal</a></header><main class="page-shell content-page"><p class="eyebrow">ABOUT QUANTVIEW</p><h1>Market tools, in one clear workspace.</h1><p>QuantView brings market charts, technical-analysis widgets and practical trading calculators together in a simple browser-based workspace.</p><h2>What QuantView provides</h2><ul><li>Third-party market charts and screening widgets.</li><li>Illustrative profit and loss, margin, position-sizing and risk/reward calculations.</li><li>Educational explanations to help users understand the assumptions behind common trading calculations.</li></ul><h2>What QuantView does not provide</h2><p>QuantView is not a broker, exchange, financial adviser or investment research firm. The site does not assess your personal circumstances or tell you what to buy or sell. Market widgets and data are supplied by third parties and may be delayed, unavailable or subject to separate terms.</p><p>Questions or corrections? See the <a href="/contact/">contact page</a>.</p></main><footer class="site-footer"><nav><a href="/">Home</a><a href="/tools/">Tools</a><a href="/risk-disclosure/">Risk disclosure</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/contact/">Contact</a></nav><p>© 2026 QuantView</p></footer></body></html>
+google.com, pub-2142356506761471, DIRECT, f08c47fec0942fa0
+
+(() => {
+  'use strict';
+  let positionType = 'LONG';
+  let currentSymbol = 'OANDA:XAUUSD';
+  const $ = (id) => document.getElementById(id);
+  const money = (value) => '$' + value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  function renderTradingView(symbol) {
+    currentSymbol = symbol;
+    $('chart-title').textContent = `${symbol.split(':').pop()} · ${symbol}`;
+    const chart = $('tradingview_chart');
+    const gauge = $('gauge_container');
+    chart.replaceChildren();
+    gauge.replaceChildren();
+    if (!window.TradingView || typeof window.TradingView.widget !== 'function') {
+      chart.textContent = 'The chart provider could not be loaded. Please check your connection and try again.';
+      return;
+    }
+    new window.TradingView.widget({ autosize: true, symbol, interval: 'D', timezone: 'Etc/UTC', theme: 'dark', style: '1', locale: 'en', toolbar_bg: '#151924', enable_publishing: false, allow_symbol_change: true, container_id: 'tradingview_chart' });
+    const wrapper = document.createElement('div');
+    wrapper.className = 'tradingview-widget-container';
+    const inner = document.createElement('div');
+    inner.className = 'tradingview-widget-container__widget';
+    wrapper.append(inner);
+    const script = document.createElement('script');
+    script.src = 'https://s3.tradingview.com/external-embedding/embed-widget-technical-analysis.js';
+    script.async = true;
+    script.text = JSON.stringify({ interval: '1m', width: '100%', isTransparent: true, height: 390, symbol, showIntervalTabs: true, displayMode: 'single', locale: 'en', colorTheme: 'dark' });
+    wrapper.append(script);
+    gauge.append(wrapper);
+  }
+
+  function normaliseSymbol(value) {
+    const input = value.trim().toUpperCase();
+    if (!input) return null;
+    if (input.includes(':')) return /^[A-Z0-9._-]+:[A-Z0-9._-]+$/.test(input) ? input : null;
+    const aliases = { GOLD: 'OANDA:XAUUSD', XAU: 'OANDA:XAUUSD', XAUUSD: 'OANDA:XAUUSD', SILVER: 'OANDA:XAGUSD', XAG: 'OANDA:XAGUSD', BTC: 'BITSTAMP:BTCUSD', BITCOIN: 'BITSTAMP:BTCUSD', SPX: 'FOREXCOM:SPXUSD', SP500: 'FOREXCOM:SPXUSD', NASDAQ100: 'FOREXCOM:NSXUSD', EURUSD: 'FX_IDC:EURUSD' };
+    if (aliases[input]) return aliases[input];
+    if (/^[A-Z0-9._-]{1,20}$/.test(input)) return `NASDAQ:${input}`;
+    return null;
+  }
+
+  function calculate() {
+    const entry = Number($('calc-entry').value);
+    const exit = Number($('calc-exit').value);
+    const units = Number($('calc-size').value);
+    const leverage = Number($('calc-leverage').value);
+    const fees = Number($('calc-fees').value);
+    const error = $('calc-error');
+    const values = [entry, exit, units, leverage, fees];
+    if (values.some((v) => !Number.isFinite(v)) || entry <= 0 || exit < 0 || units <= 0 || leverage < 1 || fees < 0) {
+      error.hidden = false;
+      error.textContent = 'Enter valid positive prices and units. Fees cannot be negative.';
+      ['res-total', 'res-margin', 'res-profit', 'res-roi'].forEach((id) => $(id).textContent = '—');
+      return;
+    }
+    error.hidden = true;
+    const positionValue = entry * units;
+    const grossPnl = (positionType === 'LONG' ? exit - entry : entry - exit) * units;
+    const netPnl = grossPnl - fees;
+    const margin = positionValue / leverage;
+    const returnOnMargin = margin > 0 ? (netPnl / margin) * 100 : 0;
+    $('res-total').textContent = money(positionValue);
+    $('res-margin').textContent = money(margin);
+    $('res-profit').textContent = `${netPnl >= 0 ? '+' : '−'}${money(Math.abs(netPnl))}`;
+    $('res-roi').textContent = `${returnOnMargin >= 0 ? '+' : '−'}${Math.abs(returnOnMargin).toFixed(2)}%`;
+    const colour = netPnl >= 0 ? 'var(--green)' : 'var(--red)';
+    $('res-profit').style.color = colour;
+    $('res-roi').style.color = colour;
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    $('year').textContent = new Date().getFullYear();
+    $('symbol-search').addEventListener('submit', (event) => {
+      event.preventDefault();
+      const symbol = normaliseSymbol($('ticker-input').value);
+      if (!symbol) { $('ticker-input').setCustomValidity('Enter a valid symbol, such as GOLD or NASDAQ:NVDA.'); $('ticker-input').reportValidity(); return; }
+      $('ticker-input').setCustomValidity('');
+      renderTradingView(symbol);
+    });
+    document.querySelectorAll('[data-symbol]').forEach((button) => button.addEventListener('click', () => renderTradingView(button.dataset.symbol)));
+    $('btn-long').addEventListener('click', () => setDirection('LONG'));
+    $('btn-short').addEventListener('click', () => setDirection('SHORT'));
+    ['calc-entry', 'calc-exit', 'calc-size', 'calc-leverage', 'calc-fees'].forEach((id) => $(id).addEventListener('input', calculate));
+    $('calc-leverage').addEventListener('change', calculate);
+    function setDirection(direction) {
+      positionType = direction;
+      $('btn-long').classList.toggle('selected', direction === 'LONG');
+      $('btn-short').classList.toggle('selected', direction === 'SHORT');
+      $('btn-long').classList.toggle('long', direction === 'LONG');
+      $('btn-short').classList.toggle('short', direction === 'SHORT');
+      $('btn-long').setAttribute('aria-pressed', String(direction === 'LONG'));
+      $('btn-short').setAttribute('aria-pressed', String(direction === 'SHORT'));
+      calculate();
+    }
+    calculate();
+    renderTradingView(currentSymbol);
+  });
+})();
+
+:root{color-scheme:dark;--bg:#0b0e14;--surface:#131923;--surface-2:#171f2c;--line:#273244;--text:#edf2fa;--muted:#98a5b8;--blue:#6d9cff;--green:#31d49a;--red:#ff6b75;--radius:15px}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 50% -25%,#17243a 0,transparent 48%),var(--bg);color:var(--text);font:15px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}a{color:#9dbbff;text-decoration:none}a:hover{text-decoration:underline;color:#c3d5ff}button,input,select{font:inherit}.skip-link{position:absolute;left:-999px;top:8px;background:#fff;color:#000;padding:8px;z-index:10}.skip-link:focus{left:8px}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.site-header{min-height:76px;padding:12px clamp(18px,4vw,58px);display:flex;align-items:center;justify-content:space-between;gap:20px;border-bottom:1px solid #ffffff12;background:#0d121bd9;backdrop-filter:blur(16px)}.brand{display:flex;align-items:center;gap:11px;color:var(--text)}.brand:hover{text-decoration:none}.brand-mark{width:39px;height:39px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,#3978ff,#38d6c4);font-weight:900;font-size:22px;color:#07101d}.brand strong{display:block;font-size:17px;letter-spacing:.02em}.brand small{display:block;font-size:9px;letter-spacing:.19em;color:var(--muted)}.symbol-search{display:flex;gap:8px;max-width:480px;flex:1}.symbol-search input{min-width:0;flex:1;background:#111925;border:1px solid var(--line);border-radius:9px;padding:10px 13px;color:var(--text);outline:none}.symbol-search input:focus,.form-grid input:focus,.form-grid select:focus{border-color:var(--blue);box-shadow:0 0 0 3px #6d9cff20}.symbol-search button{border:0;border-radius:9px;padding:0 17px;background:#3978ff;color:#fff;font-weight:700;cursor:pointer}.header-link{font-size:13px;font-weight:650;white-space:nowrap}.page-shell{width:min(1500px,100% - 36px);margin:0 auto;padding:36px 0 54px}.intro-row{display:flex;justify-content:space-between;align-items:end;gap:25px;margin-bottom:25px}.eyebrow{font-size:10px;font-weight:800;letter-spacing:.17em;color:#7e9fce;margin:0 0 7px}.intro-row h1{font-size:clamp(30px,4vw,48px);line-height:1.08;letter-spacing:-.045em;margin:0}.intro-copy{color:var(--muted);max-width:650px;margin:11px 0 0}.market-note{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid var(--line);border-radius:30px;white-space:nowrap}.status-dot{width:7px;height:7px;background:var(--green);border-radius:50%;box-shadow:0 0 12px #31d49a80}.quick-symbols{display:flex;align-items:center;gap:8px;overflow-x:auto;padding:0 0 14px}.quick-label{font-size:9px;font-weight:800;letter-spacing:.13em;color:var(--muted);white-space:nowrap;margin-right:3px}.symbol-chip{display:flex;gap:9px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:7px 11px;background:#121a26;color:var(--text);white-space:nowrap;cursor:pointer;font-size:12px}.symbol-chip span{font-size:10px;color:var(--muted)}.symbol-chip:hover{border-color:#5789e8}.ticker-panel{border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;background:#101722;margin-bottom:17px;min-height:52px}.workspace-grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(350px,1fr);gap:17px;align-items:start}.side-stack{display:grid;gap:17px}.panel{background:linear-gradient(145deg,#151e2b,#111823);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;box-shadow:0 12px 35px #00000012}.panel-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:15px 18px;border-bottom:1px solid var(--line)}.panel-heading .eyebrow{margin-bottom:2px}.panel-heading h2{font-size:15px;margin:0;letter-spacing:-.01em}.live-tag{font-size:9px;letter-spacing:.12em;font-weight:800;color:#91b3f5;border:1px solid #35527f;border-radius:5px;padding:4px 7px}.chart-frame{height:650px;min-height:430px}.gauge-frame{height:390px;min-height:350px}.calculator-body{padding:16px}.direction-switch{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:14px}.direction-switch button{padding:9px;border-radius:8px;border:1px solid var(--line);background:#0d141e;color:var(--muted);font-weight:750;cursor:pointer}.direction-switch button.selected.long{color:var(--green);border-color:#31d49a88;background:#31d49a12}.direction-switch button.selected.short{color:var(--red);border-color:#ff6b7588;background:#ff6b7512}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}.form-grid label{display:flex;flex-direction:column;gap:5px;font-size:11px;color:var(--muted);font-weight:650}.form-grid input,.form-grid select{width:100%;min-width:0;border:1px solid var(--line);background:#0d141e;color:var(--text);border-radius:8px;padding:9px 10px;outline:none}.wide-field{grid-column:1/-1}.result-box{margin-top:15px;padding:12px 13px;border:1px solid var(--line);background:#0c131d;border-radius:10px;display:grid;gap:9px}.result-line{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--muted)}.result-line strong{color:var(--text);font-variant-numeric:tabular-nums}.result-line.prominent{padding-top:9px;border-top:1px solid var(--line);font-size:13px;color:var(--text)}.result-line.prominent strong{font-size:16px;color:var(--green)}.fine-print{font-size:10px;line-height:1.5;color:#8491a4;margin:11px 0 0}.field-error{font-size:11px;color:#ff9da4;margin:9px 0 0}.screener-panel{margin-top:17px}.screener-frame{min-height:520px}.tool-links{margin:28px 0;display:grid;grid-template-columns:1.4fr repeat(3,1fr);gap:10px;align-items:center}.tool-links h2{font-size:18px;margin:0}.tool-links>a{padding:15px;border:1px solid var(--line);border-radius:10px;background:#121a26;font-size:12px;font-weight:700}.tool-links>a span{float:right;color:var(--blue)}.ad-slot{margin:20px 0;min-height:50px}.risk-banner{border:1px solid #6d5832;background:#211c13;border-radius:12px;padding:15px 17px}.risk-banner strong{font-size:12px;color:#f3d49a}.risk-banner p{font-size:11px;color:#c2b69e;margin:5px 0 0}.risk-banner a{color:#f4d69f;text-decoration:underline}.site-footer{border-top:1px solid var(--line);padding:25px clamp(18px,4vw,58px);background:#0d121b;text-align:center;color:var(--muted);font-size:11px}.site-footer nav{display:flex;justify-content:center;flex-wrap:wrap;gap:19px;margin:12px 0}.site-footer nav a{color:#b5c2d4}.footer-brand{color:var(--text);font-weight:700}.site-footer p{margin:0}.content-page{max-width:850px;margin:0 auto;padding:55px 0}.content-page h1{font-size:clamp(30px,5vw,46px);line-height:1.12;letter-spacing:-.04em}.content-page h2{font-size:20px;margin:30px 0 8px}.content-page p,.content-page li{color:#b3bfd0}.content-page .updated{font-size:12px;color:var(--muted)}.content-page .notice{padding:15px;border:1px solid #6d5832;background:#211c13;border-radius:10px;color:#e6d2a8}.tool-card-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:13px;margin-top:22px}.tool-card{padding:19px;border:1px solid var(--line);border-radius:12px;background:#141d29}.tool-card h2{margin:0 0 6px;font-size:16px}.tool-card p{font-size:12px;margin:0}.tool-form{max-width:560px;margin-top:20px;padding:20px;border:1px solid var(--line);border-radius:14px;background:#141d29}.tool-form .form-grid{margin-bottom:15px}.tool-output{padding:14px;border-radius:10px;background:#0c131d;border:1px solid var(--line);font-size:13px}.tool-output strong{display:block;font-size:22px;color:var(--green)}@media(max-width:1000px){.workspace-grid{grid-template-columns:1fr}.side-stack{grid-template-columns:1fr 1fr;align-items:start}.tool-links{grid-template-columns:1fr 1fr}.tool-links>div{grid-column:1/-1}}@media(max-width:650px){.site-header{flex-wrap:wrap}.brand{flex:1}.header-link{order:2}.symbol-search{order:3;flex-basis:100%;max-width:none}.page-shell{width:calc(100% - 24px);padding-top:25px}.intro-row{display:block}.market-note{display:inline-flex;margin-top:15px;white-space:normal}.side-stack{grid-template-columns:1fr}.chart-frame{height:470px;min-height:390px}.gauge-frame{height:390px}.tool-links{grid-template-columns:1fr}.tool-links>div{grid-column:auto}.tool-card-grid{grid-template-columns:1fr}.content-page{padding:35px 0}.quick-symbols{margin-right:-12px}.site-footer nav{gap:12px}}
+.primary-button{border:0;border-radius:8px;background:#3978ff;color:white;padding:10px 15px;font-weight:750;cursor:pointer;margin:0 0 13px}.primary-button:hover{background:#568cff}
+
+(() => {
+ const byId=id=>document.getElementById(id), fmt=n=>n.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
+ const safe=(ids)=>ids.map(id=>Number(byId(id).value));
+ const showError=(el,msg)=>{byId(el).textContent=msg;};
+ byId('calculate-position')?.addEventListener('click',()=>{const [balance,risk,entry,stop]=safe(['balance','risk','entry','stop']);if(![balance,risk,entry,stop].every(Number.isFinite)||balance<=0||risk<=0||risk>100||entry<=0||stop<0||entry===stop){showError('position-detail','Enter a positive balance, risk percentage up to 100%, and different valid entry and stop prices.');return;}const cash=balance*risk/100,dist=Math.abs(entry-stop),units=cash/dist;byId('position-result').textContent=fmt(units);showError('position-detail',`Risk budget: ${fmt(cash)} · Price risk per unit: ${fmt(dist)}. Fees and contract multipliers are excluded.`);});
+ byId('calculate-margin')?.addEventListener('click',()=>{const [price,units,lev]=safe(['margin-price','margin-units','margin-leverage']);if(![price,units,lev].every(Number.isFinite)||price<=0||units<=0||lev<1){showError('margin-detail','Enter a positive price, units and leverage of at least 1×.');return;}const value=price*units;byId('margin-result').textContent='$'+fmt(value/lev);showError('margin-detail',`Position value: $${fmt(value)} · Leverage: ${lev}×. Contract multipliers and provider rules are excluded.`);});
+ byId('calculate-rr')?.addEventListener('click',()=>{const [entry,stop,target]=safe(['rr-entry','rr-stop','rr-target']);const dir=byId('rr-direction').value;const risk=dir==='long'?entry-stop:stop-entry;const reward=dir==='long'?target-entry:entry-target;if(![entry,stop,target].every(Number.isFinite)||entry<=0||risk<=0||reward<=0){showError('rr-detail','For a long, stop must be below entry and target above it. For a short, the reverse applies.');byId('rr-result').textContent='—';return;}byId('rr-result').textContent=`${(reward/risk).toFixed(2)} : 1`;showError('rr-detail',`Risk distance: ${fmt(risk)} · Reward distance: ${fmt(reward)}. This is a price-distance ratio, not a probability.`);});
+})();
+
+<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b0e14"><link rel="stylesheet" href="/assets/site.css"><meta name="description" content="Contact QuantView with questions, corrections or website feedback."><link rel="canonical" href="https://quantview.co.uk/contact/"><title>Contact | QuantView</title></head><body><header class="site-header"><a class="brand" href="/"><span class="brand-mark">Q</span><span><strong>QuantView</strong><small>MARKET TOOLS</small></span></a><a class="header-link" href="/">Back to terminal</a></header><main class="page-shell content-page"><p class="eyebrow">GET IN TOUCH</p><h1>Contact QuantView</h1><p>For website feedback, corrections or general enquiries, email:</p><p><strong>[insert your QuantView contact email]</strong></p><p>This contact page is a placeholder. Add a monitored email address and, if appropriate, the operator's business or postal details before publishing.</p></main><footer class="site-footer"><nav><a href="/">Home</a><a href="/tools/">Tools</a><a href="/risk-disclosure/">Risk disclosure</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/contact/">Contact</a></nav><p>© 2026 QuantView</p></footer></body></html>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#3978ff"/><stop offset="1" stop-color="#38d6c4"/></linearGradient></defs><rect width="64" height="64" rx="17" fill="url(#g)"/><path d="M42 43a19 19 0 1 1 5-8h-9a10 10 0 1 0-5 7l8 8h11z" fill="#07101d"/></svg>
+
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore market charts, technical analysis and practical trading calculators with QuantView. Free tools for stocks, forex, commodities and crypto." />
+  <meta name="theme-color" content="#0b0e14">
+  <link rel="canonical" href="https://quantview.co.uk/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="QuantView | Market tools and trading calculators">
+  <meta property="og:description" content="Market charts, technical analysis and practical trading calculators in one place.">
+  <meta property="og:url" content="https://quantview.co.uk/">
+  <title>QuantView | Market tools and trading calculators</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/site.css">
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2142356506761471" crossorigin="anonymous"></script>
+  <script src="https://s3.tradingview.com/tv.js" defer></script>
+  <script src="/assets/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <a class="brand" href="/" aria-label="QuantView home"><span class="brand-mark">Q</span><span><strong>QuantView</strong><small>MARKET TERMINAL</small></span></a>
+    <form class="symbol-search" id="symbol-search" role="search">
+      <label class="sr-only" for="ticker-input">Search a market symbol</label>
+      <input id="ticker-input" name="symbol" type="search" placeholder="Search symbol (e.g. GOLD, NVDA)" autocomplete="off">
+      <button type="submit">Search</button>
+    </form>
+    <a class="header-link" href="/tools/">Explore tools <span aria-hidden="true">↗</span></a>
+  </header>
+  <main id="main" class="page-shell">
+    <section class="intro-row">
+      <div><p class="eyebrow">MARKETS, MADE CLEARER</p><h1>Your market workspace.</h1><p class="intro-copy">Explore market charts, technical analysis and practical trading calculations in one place.</p></div>
+      <div class="market-note"><span class="status-dot"></span><span>Market data and widgets supplied by third parties</span></div>
+    </section>
+    <nav class="quick-symbols" aria-label="Popular markets">
+      <span class="quick-label">QUICK MARKETS</span>
+      <button class="symbol-chip" data-symbol="OANDA:XAUUSD">Gold <span>XAUUSD</span></button>
+      <button class="symbol-chip" data-symbol="NASDAQ:NVDA">NVIDIA <span>NVDA</span></button>
+      <button class="symbol-chip" data-symbol="NASDAQ:AAPL">Apple <span>AAPL</span></button>
+      <button class="symbol-chip" data-symbol="NASDAQ:TSLA">Tesla <span>TSLA</span></button>
+      <button class="symbol-chip" data-symbol="BITSTAMP:BTCUSD">Bitcoin <span>BTCUSD</span></button>
+      <button class="symbol-chip" data-symbol="FX_IDC:EURUSD">EUR/USD <span>EURUSD</span></button>
+    </nav>
+    <section class="ticker-panel" aria-label="Market ticker"><div class="tradingview-widget-container"><div class="tradingview-widget-container__widget"></div><script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-ticker-tape.js" async>{"symbols":[{"proName":"OANDA:XAUUSD","title":"Gold"},{"proName":"FOREXCOM:SPXUSD","title":"S&P 500"},{"proName":"FOREXCOM:NSXUSD","title":"Nasdaq 100"},{"proName":"NASDAQ:NVDA","title":"NVIDIA"},{"proName":"NASDAQ:AAPL","title":"Apple"},{"proName":"NASDAQ:TSLA","title":"Tesla"},{"proName":"BITSTAMP:BTCUSD","title":"Bitcoin"},{"proName":"FX_IDC:EURUSD","title":"EUR/USD"}],"showSymbolLogo":true,"isTransparent":true,"displayMode":"adaptive","colorTheme":"dark","locale":"en"}</script></div></section>
+    <div class="workspace-grid">
+      <section class="panel chart-panel">
+        <div class="panel-heading"><div><p class="eyebrow">PRICE ACTION</p><h2 id="chart-title">Gold · OANDA:XAUUSD</h2></div><span class="live-tag">CHART</span></div>
+        <div id="tradingview_chart" class="chart-frame" aria-label="Interactive market chart"></div>
+      </section>
+      <div class="side-stack">
+        <section class="panel gauge-panel"><div class="panel-heading"><div><p class="eyebrow">TECHNICAL OVERVIEW</p><h2>Technical analysis</h2></div><span class="live-tag">WIDGET</span></div><div id="gauge_container" class="gauge-frame"></div></section>
+        <section class="panel calculator-panel" id="calculator">
+          <div class="panel-heading"><div><p class="eyebrow">PLAN THE POSITION</p><h2>Profit &amp; loss calculator</h2></div><span class="live-tag">FREE TOOL</span></div>
+          <div class="calculator-body">
+            <div class="direction-switch" role="group" aria-label="Position direction"><button type="button" id="btn-long" class="selected long" aria-pressed="true">Long</button><button type="button" id="btn-short" aria-pressed="false">Short</button></div>
+            <div class="form-grid">
+              <label>Entry price<input id="calc-entry" type="number" inputmode="decimal" min="0" step="any" value="2650"></label>
+              <label>Exit price<input id="calc-exit" type="number" inputmode="decimal" min="0" step="any" value="2700"></label>
+              <label>Units / shares<input id="calc-size" type="number" inputmode="decimal" min="0" step="any" value="10"></label>
+              <label>Leverage<select id="calc-leverage"><option value="1">1×</option><option value="2">2×</option><option value="5">5×</option><option value="10">10×</option><option value="20">20×</option><option value="50">50×</option></select></label>
+              <label class="wide-field">Estimated round-trip fees (quote currency)<input id="calc-fees" type="number" inputmode="decimal" min="0" step="any" value="0"></label>
+            </div>
+            <p id="calc-error" class="field-error" role="alert" hidden></p>
+            <div class="result-box" aria-live="polite">
+              <div class="result-line"><span>Position value</span><strong id="res-total">$26,500.00</strong></div>
+              <div class="result-line"><span>Estimated margin</span><strong id="res-margin">$26,500.00</strong></div>
+              <div class="result-line prominent"><span>Estimated P&amp;L after fees</span><strong id="res-profit">+$500.00</strong></div>
+              <div class="result-line"><span>Return on margin</span><strong id="res-roi">+1.89%</strong></div>
+            </div>
+            <p class="fine-print">Illustrative calculation assumes a linear instrument, one quote-currency unit per unit, and no financing, spread, slippage or tax. Actual contract specifications can change the result.</p>
+          </div>
+        </section>
+      </div>
+    </div>
+    <section class="panel screener-panel"><div class="panel-heading"><div><p class="eyebrow">DISCOVER OPPORTUNITIES</p><h2>Global market screener</h2></div><span class="live-tag">WIDGET</span></div><div class="screener-frame"><div class="tradingview-widget-container"><div class="tradingview-widget-container__widget"></div><script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-screener.js" async>{"width":"100%","height":520,"defaultColumn":"overview","defaultScreen":"general","market":"america","showToolbar":true,"colorTheme":"dark","isTransparent":true,"locale":"en"}</script></div></div></section>
+    <section class="tool-links"><div><p class="eyebrow">BUILT FOR PRACTICAL DECISIONS</p><h2>More ways to work with the markets.</h2></div><a href="/tools/position-size-calculator/">Position sizing <span>↗</span></a><a href="/tools/margin-calculator/">Margin calculator <span>↗</span></a><a href="/tools/risk-reward-calculator/">Risk / reward <span>↗</span></a></section>
+    <div class="ad-slot"><ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-2142356506761471" data-ad-slot="9079388321" data-ad-format="auto" data-full-width-responsive="true"></ins><script>(window.adsbygoogle=window.adsbygoogle||[]).push({});</script></div>
+    <aside class="risk-banner"><strong>Important risk information</strong><p>Trading and investing involve risk. Leverage can magnify losses as well as gains, and you may lose more than your initial margin depending on the product and provider. QuantView provides general information and calculators, not personalised investment advice. <a href="/risk-disclosure/">Read the full risk disclosure</a>.</p></aside>
+  </main>
+  <footer class="site-footer"><div class="footer-brand">© <span id="year">2026</span> QuantView</div><nav aria-label="Footer"><a href="/about/">About</a><a href="/tools/">Tools</a><a href="/risk-disclosure/">Risk disclosure</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/contact/">Contact</a></nav><p>Market widgets and data are provided by third parties. Availability, delays and terms may vary.</p></footer>
+</body>
+</html>
+
+[build]
+  publish = "."
+  command = ""
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400"
+    X-Content-Type-Options = "nosniff"
+
+[[headers]]
+  for = "/*.html"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+
+<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b0e14"><link rel="stylesheet" href="/assets/site.css"><meta name="description" content="Privacy notice for QuantView. This draft must be completed with the site operator details before publication."><link rel="canonical" href="https://quantview.co.uk/privacy/"><title>Privacy notice | QuantView</title></head><body><header class="site-header"><a class="brand" href="/"><span class="brand-mark">Q</span><span><strong>QuantView</strong><small>MARKET TOOLS</small></span></a><a class="header-link" href="/">Back to terminal</a></header><main class="page-shell content-page"><p class="eyebrow">PRIVACY</p><h1>Privacy notice</h1><p class="notice"><strong>Publication checklist:</strong> This is a draft template. Before publishing, replace every bracketed item with accurate information about the operator, contact details, analytics, advertising, retention and data processors. Do not publish it unchanged.</p><h2>Who operates this website?</h2><p>QuantView is operated by <strong>[insert legal name / business name]</strong> (“we”, “us”). Contact: <strong>[insert privacy contact email and postal address]</strong>.</p><h2>Information we may process</h2><p>Depending on the features enabled, information may include server and security logs (such as IP address, browser and request details), information submitted through forms, cookie or similar technology identifiers, and usage or advertising measurement data.</p><h2>Why we use information</h2><p>Potential purposes include operating and securing the website, responding to enquiries, understanding site usage, measuring advertising and complying with legal obligations. Confirm the actual purposes and lawful bases before publication.</p><h2>Cookies, analytics and advertising</h2><p>This website may use Google AdSense and third-party TradingView widgets. Confirm the exact cookies, local storage, consent mechanism, Google consent requirements, analytics products and third-party disclosures actually used. Add details of how visitors can manage or withdraw consent. Do not assume that a cookie banner alone makes tracking compliant.</p><h2>Sharing and international transfers</h2><p>List the actual hosting provider, advertising partners, analytics providers, embedded-widget providers and any other processors. Explain any international transfers and safeguards where applicable.</p><h2>Retention and rights</h2><p>Specify retention periods or criteria for each data category. Explain how people can exercise applicable data protection rights or complain to the UK Information Commissioner's Office. Confirm the lawful bases and any exemptions that apply.</p><h2>Changes</h2><p>State the date this notice takes effect and keep it updated when the site's services or providers change.</p><p><strong>Effective date:</strong> [insert date]</p></main><footer class="site-footer"><nav><a href="/">Home</a><a href="/tools/">Tools</a><a href="/risk-disclosure/">Risk disclosure</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/contact/">Contact</a></nav><p>© 2026 QuantView</p></footer></body></html>
+# QuantView — Stage 1 foundation
+
+This is a static HTML/CSS/JavaScript foundation for QuantView. It is designed for Netlify's static hosting and does not require a build step.
+
+## Included
+
+- Refreshed responsive market terminal with TradingView chart, technical analysis, ticker tape and screener embeds.
+- Corrected simplified long/short P&L calculation: price movement × units, less entered fees. Leverage affects estimated margin and return on margin, not gross P&L.
+- Standalone position-size, margin and risk/reward calculator pages.
+- Page metadata, canonical URLs, sitemap, robots.txt, 404 page and Netlify configuration.
+- About and risk disclosure pages.
+- Privacy, terms and contact starter pages. These contain explicit placeholders and MUST be completed and reviewed before publication.
+
+## Before publishing
+
+1. Keep the current production branch untouched.
+2. Create a new Git branch named `stage1-foundation` (or another staging branch).
+3. Copy these files into the repository root on that branch. Do not overwrite any newer user changes without reviewing the diff.
+4. Confirm Netlify Deploy Previews are enabled for the connected GitHub repository.
+5. Check the Deploy Preview on desktop and mobile, and verify every calculator with test cases.
+6. Complete the placeholders in `/privacy/`, `/terms/` and `/contact/`. Do not publish the placeholder versions unchanged.
+7. Check Google AdSense and TradingView terms and account configuration before production release.
+8. Merge to the production branch only after explicit approval.
+
+## Calculator assumptions
+
+- Main P&L calculator: `P&L = (exit − entry) × units` for long, reversed for short, minus entered round-trip fees.
+- Position value: `entry × units`.
+- Simplified estimated margin: `position value ÷ leverage`.
+- Return on margin: `net P&L ÷ estimated margin × 100`.
+- Assumes a linear instrument, one quote-currency unit per unit of exposure and no contract multiplier. It does not model financing, spreads, slippage, taxes, currency conversion or broker-specific margin rules.
+- Position size calculator uses `risk budget ÷ absolute entry-to-stop distance`, under the same linear one-unit assumption.
+
+## Future stages (not implemented in this package)
+
+- Stage 2: technical/SEO audit, Search Console, consent and analytics event design, content quality and performance work.
+- Stage 3: backend and user accounts (for example Supabase), data model, secure access rules and saved watchlists/calculations.
+- Stage 4: Stripe subscriptions, server-side checkout/webhooks, entitlement checks and customer self-service.
+- Stage 5: conversion optimisation, content expansion and product-led growth.
+
+No authentication, database, subscription billing, paid data feed or customer account feature is implemented here. Never place API keys, database credentials, Stripe secrets or private tokens in client-side files or a public GitHub repository.
+
+<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b0e14"><link rel="stylesheet" href="/assets/site.css"><meta name="description" content="Important information about market risk, leverage and QuantView educational tools."><link rel="canonical" href="https://quantview.co.uk/risk-disclosure/"><title>Risk disclosure | QuantView</title></head><body><header class="site-header"><a class="brand" href="/"><span class="brand-mark">Q</span><span><strong>QuantView</strong><small>MARKET TOOLS</small></span></a><a class="header-link" href="/">Back to terminal</a></header><main class="page-shell content-page"><p class="eyebrow">PLEASE READ BEFORE USING THE TOOLS</p><h1>Risk disclosure</h1><p class="notice">Trading and investing involve risk. You could lose some or all of the money you commit. Leverage magnifies both gains and losses and may result in losses exceeding your initial margin, depending on the product and provider.</p><h2>Not financial advice</h2><p>QuantView provides general market information, third-party widgets and educational calculators only. Nothing on this website is personal investment advice, a recommendation, an offer, or a solicitation to buy or sell any financial instrument.</p><h2>Calculator limitations</h2><p>Calculations are illustrative and rely on the inputs and simplified assumptions shown. They may exclude contract multipliers, pip or tick values, currency conversion, spreads, commissions, financing, overnight charges, slippage, market gaps, taxes, margin tiers and broker-specific rules. Check the product specification and your provider's terms before relying on any result.</p><h2>Third-party data</h2><p>Charts, quotes, screeners and technical indicators may be delayed, incomplete or unavailable. QuantView does not independently verify all third-party data and does not guarantee its accuracy, completeness or timeliness.</p><h2>Independent decisions</h2><p>You are responsible for your own decisions and should ensure you understand the products and risks involved. Consider obtaining independent professional advice where appropriate. Past performance is not a reliable indicator of future results.</p></main><footer class="site-footer"><nav><a href="/">Home</a><a href="/tools/">Tools</a><a href="/risk-disclosure/">Risk disclosure</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/contact/">Contact</a></nav><p>© 2026 QuantView</p></footer></body></html>
+User-agent: *
+Allow: /
+Sitemap: https://quantview.co.uk/sitemap.xml
+
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://quantview.co.uk/</loc></url>
+  <url><loc>https://quantview.co.uk/tools/</loc></url>
+  <url><loc>https://quantview.co.uk/tools/position-size-calculator/</loc></url>
+  <url><loc>https://quantview.co.uk/tools/margin-calculator/</loc></url>
+  <url><loc>https://quantview.co.uk/tools/risk-reward-calculator/</loc></url>
+  <url><loc>https://quantview.co.uk/about/</loc></url>
+  <url><loc>https://quantview.co.uk/risk-disclosure/</loc></url>
+  <url><loc>https://quantview.co.uk/privacy/</loc></url>
+  <url><loc>https://quantview.co.uk/terms/</loc></url>
+  <url><loc>https://quantview.co.uk/contact/</loc></url>
+</urlset>
+
+<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b0e14"><link rel="stylesheet" href="/assets/site.css"><meta name="description" content="Draft terms for using QuantView. Complete operator details and obtain legal review before publication."><link rel="canonical" href="https://quantview.co.uk/terms/"><title>Terms of use | QuantView</title></head><body><header class="site-header"><a class="brand" href="/"><span class="brand-mark">Q</span><span><strong>QuantView</strong><small>MARKET TOOLS</small></span></a><a class="header-link" href="/">Back to terminal</a></header><main class="page-shell content-page"><p class="eyebrow">WEBSITE TERMS</p><h1>Terms of use</h1><p class="notice"><strong>Publication checklist:</strong> This is a starter draft, not legal advice. Insert the operator's legal identity, contact address, governing-law details and any required consumer terms. Obtain legal review before publication.</p><h2>About this website</h2><p>QuantView provides market-related widgets and educational calculators. The operator is <strong>[insert legal name / business name]</strong>, contactable at <strong>[insert contact details]</strong>.</p><h2>Permitted use</h2><p>You may use the website for lawful personal and informational purposes. Do not attempt to disrupt, reverse engineer, scrape in breach of applicable terms, or interfere with the website or third-party services.</p><h2>Information and tools</h2><p>Content and calculator outputs are general and illustrative, may contain errors, and are not financial, investment, tax or legal advice. You are responsible for checking assumptions and independently verifying information before acting on it.</p><h2>Third-party services</h2><p>Charts, market data, advertisements and embedded widgets may be provided by third parties and are subject to their own terms and availability. QuantView does not control those services.</p><h2>Availability and liability</h2><p>We may update, suspend or withdraw features. Nothing in these terms excludes or limits liability where doing so would be unlawful, including liability that cannot legally be excluded. Add appropriately drafted provisions governing any other limitations and consumer rights.</p><h2>Governing law and complaints</h2><p>[Insert the appropriate governing law, jurisdiction, complaints process and dispute-resolution information after legal review.]</p><p><strong>Effective date:</strong> [insert date]</p></main><footer class="site-footer"><nav><a href="/">Home</a><a href="/tools/">Tools</a><a href="/risk-disclosure/">Risk disclosure</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/contact/">Contact</a></nav><p>© 2026 QuantView</p></footer></body></html>
+<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Free trading calculators from QuantView: position sizing, margin and risk/reward planning."><link rel="canonical" href="https://quantview.co.uk/tools/"><meta name="theme-color" content="#0b0e14"><title>Trading calculators and market tools | QuantView</title><link rel="stylesheet" href="/assets/site.css"></head><body><header class="site-header"><a class="brand" href="/"><span class="brand-mark">Q</span><span><strong>QuantView</strong><small>MARKET TOOLS</small></span></a><a class="header-link" href="/">← Back to terminal</a></header><main class="page-shell content-page"><p class="eyebrow">QUANTVIEW TOOLKIT</p><h1>Trading calculators and market tools</h1><p>Use these free tools to explore position exposure, estimated margin and risk/reward. Results are illustrative and depend on the assumptions and instrument specifications you enter.</p><div class="tool-card-grid"><a class="tool-card" href="/tools/position-size-calculator/"><h2>Position size calculator ↗</h2><p>Estimate units from account size, risk percentage and stop distance.</p></a><a class="tool-card" href="/tools/margin-calculator/"><h2>Margin calculator ↗</h2><p>Estimate the margin required for a position at a selected leverage.</p></a><a class="tool-card" href="/tools/risk-reward-calculator/"><h2>Risk / reward ↗</h2><p>Compare potential reward with the amount at risk between entry and stop.</p></a><a class="tool-card" href="/#calculator"><h2>Profit &amp; loss calculator ↗</h2><p>Estimate long or short P&amp;L, margin and return on margin.</p></a></div><p class="notice" style="margin-top:24px">These tools are educational calculators, not trading signals or recommendations. They do not model every fee, financing charge, spread, slippage, tax or contract specification.</p></main><footer class="site-footer"><nav><a href="/about/">About</a><a href="/risk-disclosure/">Risk disclosure</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/contact/">Contact</a></nav><p>© 2026 QuantView</p></footer></body></html>
+
+<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Estimate required trading margin from position value and leverage."><link rel="canonical" href="https://quantview.co.uk/tools/margin-calculator/"><title>Margin calculator | QuantView</title><link rel="stylesheet" href="/assets/site.css"><script src="/assets/tools.js" defer></script></head><body><header class="site-header"><a class="brand" href="/"><span class="brand-mark">Q</span><span><strong>QuantView</strong><small>MARKET TOOLS</small></span></a><a class="header-link" href="/tools/">All tools</a></header><main class="page-shell content-page"><p class="eyebrow">EXPOSURE PLANNING</p><h1>Margin calculator</h1><p>Estimate initial margin from a position's notional value and leverage.</p><section class="tool-form"><div class="form-grid"><label>Entry / market price<input id="margin-price" type="number" min="0" step="any" value="2500"></label><label>Units / contracts<input id="margin-units" type="number" min="0" step="any" value="2"></label><label>Leverage<select id="margin-leverage"><option>1</option><option>2</option><option selected>5</option><option>10</option><option>20</option><option>30</option><option>50</option></select></label></div><button class="primary-button" id="calculate-margin" type="button">Calculate margin</button><div class="tool-output" aria-live="polite"><span>Estimated required margin</span><strong id="margin-result">$1,000.00</strong><span id="margin-detail">Position value: $5,000.00</span></div></section><h2>Margin is not your maximum loss</h2><p>Margin is collateral required to open or maintain a leveraged position. It is not the same as the maximum amount you can lose. Depending on the product and provider, losses can exceed initial margin.</p><p>This simplified calculator assumes notional value equals price multiplied by units. Contract multipliers, margin tiers, currency conversion and provider rules are excluded.</p><p><a href="/risk-disclosure/">Read the risk disclosure.</a></p></main><footer class="site-footer"><nav><a href="/">Home</a><a href="/tools/">Tools</a><a href="/risk-disclosure/">Risk disclosure</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></nav></footer></body></html>
+<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Estimate a position size using account balance, risk percentage and stop-loss distance."><link rel="canonical" href="https://quantview.co.uk/tools/position-size-calculator/"><title>Position size calculator | QuantView</title><link rel="stylesheet" href="/assets/site.css"><script src="/assets/tools.js" defer></script></head><body><header class="site-header"><a class="brand" href="/"><span class="brand-mark">Q</span><span><strong>QuantView</strong><small>MARKET TOOLS</small></span></a><a class="header-link" href="/tools/">All tools</a></header><main class="page-shell content-page"><p class="eyebrow">RISK PLANNING</p><h1>Position size calculator</h1><p>Estimate a position size from your risk budget and the distance between entry and stop-loss prices.</p><section class="tool-form"><div class="form-grid"><label>Account balance<input id="balance" type="number" min="0" step="any" value="1000"></label><label>Risk per trade (%)<input id="risk" type="number" min="0" max="100" step="any" value="1"></label><label>Entry price<input id="entry" type="number" min="0" step="any" value="100"></label><label>Stop-loss price<input id="stop" type="number" min="0" step="any" value="98"></label></div><button class="primary-button" id="calculate-position" type="button">Calculate position size</button><div class="tool-output" aria-live="polite"><span>Estimated units</span><strong id="position-result">5.00</strong><span id="position-detail">Based on a 10.00 risk budget and 2.00 price risk per unit.</span></div></section><h2>How the calculation works</h2><p>Risk budget = account balance × risk percentage. Estimated units = risk budget ÷ absolute entry-to-stop distance. This simplified calculation assumes a linear instrument and one quote-currency unit per unit of exposure.</p><p>For forex, CFDs, futures, options and other derivatives, contract size, pip value, currency conversion and broker rules can materially change the result. Fees and slippage can increase losses.</p><p><a href="/risk-disclosure/">Read the risk disclosure.</a></p></main><footer class="site-footer"><nav><a href="/">Home</a><a href="/tools/">Tools</a><a href="/risk-disclosure/">Risk disclosure</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></nav></footer></body></html>
+<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Calculate a trade risk/reward ratio from entry, stop-loss and target prices."><link rel="canonical" href="https://quantview.co.uk/tools/risk-reward-calculator/"><title>Risk / reward calculator | QuantView</title><link rel="stylesheet" href="/assets/site.css"><script src="/assets/tools.js" defer></script></head><body><header class="site-header"><a class="brand" href="/"><span class="brand-mark">Q</span><span><strong>QuantView</strong><small>MARKET TOOLS</small></span></a><a class="header-link" href="/tools/">All tools</a></header><main class="page-shell content-page"><p class="eyebrow">TRADE PLANNING</p><h1>Risk / reward calculator</h1><p>Compare the distance from entry to stop-loss with the distance from entry to target.</p><section class="tool-form"><div class="form-grid"><label>Direction<select id="rr-direction"><option value="long">Long</option><option value="short">Short</option></select></label><label>Entry price<input id="rr-entry" type="number" min="0" step="any" value="100"></label><label>Stop-loss price<input id="rr-stop" type="number" min="0" step="any" value="95"></label><label>Target price<input id="rr-target" type="number" min="0" step="any" value="115"></label></div><button class="primary-button" id="calculate-rr" type="button">Calculate risk / reward</button><div class="tool-output" aria-live="polite"><span>Potential reward / risk</span><strong id="rr-result">3.00 : 1</strong><span id="rr-detail">Risk distance: 5.00 · Reward distance: 15.00</span></div></section><h2>Interpreting the ratio</h2><p>A 3:1 reward-to-risk ratio means the target is three times as far from entry as the stop-loss, measured in price units. It does not indicate the probability of reaching the target or guarantee a profitable outcome.</p><p>Fees, spread, slippage, gaps and position sizing affect realised results.</p><p><a href="/risk-disclosure/">Read the risk disclosure.</a></p></main><footer class="site-footer"><nav><a href="/">Home</a><a href="/tools/">Tools</a><a href="/risk-disclosure/">Risk disclosure</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></nav></footer></body></html>
