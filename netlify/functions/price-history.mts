@@ -12,18 +12,30 @@ function cleanBars(bars: Bar[]) {
   return [...unique.values()].sort((a, b) => a.date.localeCompare(b.date));
 }
 
-async function marketHistory(symbol: string, mic: string, exchange: string) {
-  const data = await twelveData('time_series', {
+function historyRequest(symbol: string, mic: string, exchange: string) {
+  return twelveData('time_series', {
     symbol,
     ...(mic ? { mic_code: mic } : exchange ? { exchange } : {}),
     interval: '1day',
     outputsize: '250',
   });
+}
+
+function barsFrom(data: { values?: unknown; meta?: { currency?: string; currency_quote?: string } }) {
   if (!Array.isArray(data.values)) throw new RequestError(422, 'No daily price history is available for this instrument.');
   const bars = data.values.map((row: Record<string, unknown>) => ({
-    date: String(row.datetime), high: Number(row.high), low: Number(row.low), close: Number(row.close),
+    date: String(row.datetime).slice(0, 10), high: Number(row.high), low: Number(row.low), close: Number(row.close),
   }));
   return { bars: cleanBars(bars), source: 'Twelve Data', currency: data.meta?.currency ?? data.meta?.currency_quote };
+}
+
+async function marketHistory(symbol: string, mic: string, exchange: string) {
+  try {
+    return barsFrom(await historyRequest(symbol, mic, exchange));
+  } catch (error) {
+    if (!(error instanceof RequestError) || error.status !== 422 || (!mic && !exchange)) throw error;
+    return barsFrom(await historyRequest(symbol, '', ''));
+  }
 }
 
 async function coinbaseHistory(symbol: string) {
@@ -58,7 +70,18 @@ export default async (request: Request) => {
     if (venue && (venue !== 'coinbase' || !/^[A-Z0-9]{2,12}\/USD$/.test(symbol) || mic || exchange)) {
       throw new RequestError(400, 'Enter a valid Coinbase USD pair.');
     }
-    const data = venue ? await coinbaseHistory(symbol) : await marketHistory(symbol, mic, exchange);
+    let data;
+    if (venue) {
+      try {
+        data = await coinbaseHistory(symbol);
+      } catch (error) {
+        if (!(error instanceof RequestError)) throw error;
+        data = await marketHistory(symbol, '', '');
+        data = { ...data, source: data.source + ' (Coinbase was unavailable)' };
+      }
+    } else {
+      data = await marketHistory(symbol, mic, exchange);
+    }
     return publicMarketJson(data, 900, 'symbol|mic|exchange|venue');
   } catch (error) {
     return failure(error);

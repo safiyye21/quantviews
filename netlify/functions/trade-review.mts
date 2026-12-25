@@ -4,18 +4,16 @@ import OpenAI from 'openai';
 import { and, eq, lt, sql } from 'drizzle-orm';
 import { database } from '../../db/index.js';
 import { aiUsage, trades } from '../../db/schema.js';
-import { billingMode, getMembership, requirePremium } from '../lib/billing.js';
 import { checkOrigin, failure, json, objectBody, RequestError, text } from '../lib/http.js';
 import { tradeProfit } from '../lib/performance.js';
 
-export default async (request: Request, context: Context) => {
+export default async (request: Request, _context: Context) => {
   try {
     if (request.method !== 'POST') return json({ error: 'Method not allowed.' }, 405);
     checkOrigin(request);
     const user = await getUser();
     if (!user?.id) return json({ error: 'Sign in to review a trade.' }, 401);
     const db = database();
-    requirePremium(await getMembership(db, user.id, billingMode(context)));
 
     const body = await objectBody(request);
     const id = text(body.id, 'trade', 36);

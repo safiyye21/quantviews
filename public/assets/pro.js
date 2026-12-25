@@ -1,8 +1,7 @@
-import { clearWorkspace, loadWorkspace } from './pro-workspace.js?v=4';
+import { clearWorkspace, loadWorkspace } from './pro-workspace.js?v=5';
 
 import { api, notify } from './pro-api.js?v=1';
 const accountPanel = document.querySelector('#account-panel');
-const publicPlan = document.querySelector('#public-plan');
 const accountBar = document.querySelector('#account-bar');
 const workspace = document.querySelector('#pro-workspace');
 const form = document.querySelector('#account-form');
@@ -42,7 +41,6 @@ function showSignedOut() {
   workspace.hidden = true;
   accountBar.hidden = true;
   accountPanel.hidden = false;
-  publicPlan.hidden = false;
 }
 
 async function restore() {
@@ -54,7 +52,6 @@ async function restore() {
   }
   document.querySelector('#account-email').textContent = account.user.email ?? 'Signed in';
   accountPanel.hidden = true;
-  publicPlan.hidden = true;
   accountBar.hidden = false;
   await loadWorkspace();
   workspace.hidden = false;
@@ -80,9 +77,12 @@ async function start() {
     }
     setMode('login');
     await restore();
-    if (new URLSearchParams(location.search).get('billing') === 'success') {
-      history.replaceState(null, '', location.pathname + '#membership');
-      notify('Back from Stripe. Your membership status appears below.');
+    const billing = new URLSearchParams(location.search).get('billing');
+    if (billing) {
+      history.replaceState(null, '', location.pathname + location.hash);
+      notify(billing === 'success'
+        ? 'Subscriptions are paused. Your saved workspace is available without a membership.'
+        : 'Subscriptions are paused. Sign in to use the free workspace.');
     } else {
       notify('');
     }
@@ -119,6 +119,10 @@ form.addEventListener('submit', async (event) => {
   } finally {
     submit.disabled = false;
   }
+});
+
+document.querySelector('#google-sign-in').addEventListener('click', () => {
+  window.location.assign('/.netlify/identity/authorize?provider=google&invite_token=');
 });
 
 document.querySelector('#sign-out').addEventListener('click', async (event) => {

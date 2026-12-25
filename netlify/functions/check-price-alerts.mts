@@ -34,8 +34,8 @@ export default async () => {
         eq(priceAlerts.symbol, market.symbol), eq(priceAlerts.mic, market.mic), eq(priceAlerts.quoteCurrency, quote.currency),
         eq(priceAlerts.lastAttemptedAt, started), isNull(priceAlerts.triggeredAt),
       ));
-    } catch {
-      console.warn('Scheduled Twelve Data quote was unavailable.');
+    } catch (error) {
+      console.warn('Scheduled Twelve Data quote was unavailable.', error instanceof Error ? error.name : 'unknown');
     }
   }));
 };

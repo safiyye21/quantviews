@@ -1,6 +1,6 @@
 import { api, notify } from './pro-api.js?v=1';
 import { renderAlerts, resetAlerts } from './pro-alerts.js?v=1';
-import { renderWatchlists, resetPremium, reviewAction, showPremium } from './pro-premium.js?v=1';
+import { renderWatchlists, resetWorkspaceViews, reviewAction } from './pro-premium.js?v=2';
 
 const workspace = document.querySelector('#pro-workspace');
 const sectionLinks = [...workspace.querySelectorAll('.pro-sections a')];
@@ -53,7 +53,7 @@ function chooseSection() {
     else link.removeAttribute('aria-current');
     document.querySelector(link.hash).hidden = !selected;
   }
-  if (active === '#alerts' && data?.membership.active) renderAlerts(true);
+  if (active === '#alerts' && data) renderAlerts(true);
 }
 
 for (const link of sectionLinks) {
@@ -65,12 +65,6 @@ for (const link of sectionLinks) {
   });
 }
 window.addEventListener('hashchange', chooseSection);
-workspace.querySelectorAll('[data-locked] a').forEach(link => link.addEventListener('click', (event) => {
-  event.preventDefault();
-  history.pushState(null, '', link.hash);
-  chooseSection();
-  document.querySelector('#membership-heading').scrollIntoView({ block: 'nearest' });
-}));
 
 function today() {
   const now = new Date();
@@ -146,7 +140,7 @@ function renderTrades() {
     if (row.notes) trade.append(element('span', row.notes, 'record-notes'));
     const net = profit(row);
     const actions = recordActions('trades', row);
-    if (data.membership.active) actions.append(reviewAction(row));
+    actions.append(reviewAction(row));
     return [trade, formatDate.format(new Date(row.closedOn)), element('span', money(net, row.currency), tone(net)), actions];
   });
   container.replaceChildren(table(['Trade', 'Closed', 'Net P&L', 'Actions'], rows));
@@ -301,20 +295,19 @@ export async function loadWorkspace() {
   const result = await api('workspace');
   if (current !== generation) return;
   data = result;
-  showPremium(data.membership, loadWorkspace);
   renderTrades();
   renderPortfolios();
   renderPerformance();
   renderRisk();
   chooseSection();
   renderWatchlists();
-  if (location.hash !== '#alerts') renderAlerts(data.membership.active);
+  if (location.hash !== '#alerts') renderAlerts(true);
 }
 
 export function clearWorkspace() {
   generation += 1;
   data = undefined;
-  resetPremium();
+  resetWorkspaceViews();
   resetAlerts();
   for (const name of Object.keys(forms)) setForm(name);
   document.querySelector('#trade-history').replaceChildren();

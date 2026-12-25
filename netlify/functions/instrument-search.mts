@@ -27,7 +27,8 @@ type LeiRecord = {
 const tradingViewExchanges: Record<string, string> = {
   XNYS: 'NYSE', XNGS: 'NASDAQ', XNMS: 'NASDAQ', XNCM: 'NASDAQ', XNAS: 'NASDAQ',
   ARCX: 'AMEX', XASE: 'AMEX', XLON: 'LSE', XTSE: 'TSX', XTSX: 'TSXV',
-  XETR: 'XETR', XPAR: 'EURONEXT', XASX: 'ASX', XHKG: 'HKEX', XSWX: 'SIX',
+  XETR: 'XETR', XPAR: 'EURONEXT', XAMS: 'EURONEXT', XBRU: 'EURONEXT', XLIS: 'EURONEXT',
+  XASX: 'ASX', XHKG: 'HKEX', XSWX: 'SIX', XTKS: 'TSE', XJPX: 'TSE',
 };
 
 function chartSymbol(listing: Listing) {
@@ -48,7 +49,7 @@ async function listings(query: string) {
     [exchange, search] = query.toUpperCase().split(':');
     if (exchange === 'FX_IDC') exchange = 'FOREX';
   }
-  const result = await twelveData('symbol_search', { symbol: search, outputsize: '24' });
+  const result = await twelveData('symbol_search', { symbol: search, outputsize: '30' });
   if (!Array.isArray(result.data)) throw new Error('Invalid listing search response.');
   return (result.data as Listing[])
     .filter(item => marketSymbol.test(item.symbol) && item.instrument_name && item.instrument_type
