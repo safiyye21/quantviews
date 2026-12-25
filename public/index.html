@@ -16,9 +16,9 @@
   <link rel="stylesheet" href="/assets/site.css?v=2">
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2142356506761471" crossorigin="anonymous"></script>
   <script src="https://s3.tradingview.com/tv.js" defer></script>
-  <script type="module" src="/assets/app.js?v=5"></script>
+  <script type="module" src="/assets/app.js?v=6"></script>
   <link rel="stylesheet" href="/assets/workspace.css?v=1">
-  <link rel="stylesheet" href="/assets/terminal.css?v=1">
+  <link rel="stylesheet" href="/assets/terminal.css?v=2">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -64,16 +64,60 @@
     <section class="ticker-panel" aria-label="Market ticker"><div class="tradingview-widget-container"><div class="tradingview-widget-container__widget"></div><script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-ticker-tape.js" async>{"symbols":[{"proName":"OANDA:XAUUSD","title":"Gold"},{"proName":"FOREXCOM:SPXUSD","title":"S&P 500"},{"proName":"FOREXCOM:NSXUSD","title":"Nasdaq 100"},{"proName":"NASDAQ:NVDA","title":"NVIDIA"},{"proName":"NASDAQ:AAPL","title":"Apple"},{"proName":"NASDAQ:TSLA","title":"Tesla"},{"proName":"BITSTAMP:BTCUSD","title":"Bitcoin"},{"proName":"FX_IDC:EURUSD","title":"EUR/USD"}],"showSymbolLogo":true,"isTransparent":false,"displayMode":"adaptive","colorTheme":"dark","locale":"en"}</script></div></section>
     <div class="workspace-grid">
       <section class="panel chart-panel">
-        <div class="panel-heading"><div><p class="eyebrow">PRICE ACTION</p><h2 id="chart-title" tabindex="-1">Gold · OANDA:XAUUSD</h2></div><label class="chart-study">Indicator
-          <select id="chart-study">
-            <option value="">Off</option>
-            <option value="STD;SMA">Moving average</option>
-            <option value="STD;RSI">RSI</option>
-            <option value="STD;MACD">MACD</option>
-            <option value="STD;BB">Bollinger Bands</option>
-          </select>
-        </label></div>
+        <div class="panel-heading">
+          <div><p class="eyebrow">PRICE ACTION</p><h2 id="chart-title" tabindex="-1">Gold · OANDA:XAUUSD</h2></div>
+          <div class="chart-controls">
+            <a class="header-link" href="#oscillators">Oscillators ↓</a>
+            <label class="chart-study">Chart overlay
+              <select id="chart-study">
+                <option value="">Off</option>
+                <option value="STD;SMA">Moving average</option>
+                <option value="STD;BB">Bollinger Bands</option>
+              </select>
+            </label>
+          </div>
+        </div>
         <div id="tradingview_chart" class="chart-frame" aria-label="Interactive market chart"></div>
+        <section class="oscillator-panel" id="oscillators" aria-labelledby="oscillator-title">
+          <div class="panel-heading">
+            <h2 id="oscillator-title">Daily oscillators</h2>
+            <a class="header-link" id="oscillator-import" href="#analytics-import">Import CSV</a>
+          </div>
+          <div class="oscillator-body">
+            <p id="oscillator-status" class="fine-print" role="status">Loading daily prices…</p>
+            <div id="oscillator-plots" hidden>
+              <figure data-oscillator="rsi">
+                <figcaption><h3>RSI <span>(14)</span></h3><span class="oscillator-key oscillator-primary">RSI <strong data-reading="rsi"></strong></span></figcaption>
+                <canvas role="img" aria-label="Daily RSI with reference levels at 30 and 70"></canvas>
+                <p class="fine-print" hidden>RSI needs at least 15 daily bars.</p>
+              </figure>
+              <figure data-oscillator="macd">
+                <figcaption>
+                  <h3>MACD <span>(12, 26, 9)</span></h3>
+                  <div class="oscillator-legend">
+                    <span class="oscillator-key oscillator-primary">MACD <strong data-reading="macd"></strong></span>
+                    <span class="oscillator-key oscillator-signal">Signal <strong data-reading="signal"></strong></span>
+                    <span class="oscillator-key oscillator-bars">Histogram <strong data-reading="histogram"></strong></span>
+                  </div>
+                </figcaption>
+                <canvas role="img" aria-label="Daily MACD and signal lines with a histogram around zero"></canvas>
+                <p class="fine-print" hidden>MACD needs at least 26 daily bars. Signal and histogram need 34.</p>
+              </figure>
+              <figure data-oscillator="stochastic">
+                <figcaption>
+                  <h3>Stochastic <span>(14, 3)</span></h3>
+                  <div class="oscillator-legend">
+                    <span class="oscillator-key oscillator-primary">%K <strong data-reading="stochastic"></strong></span>
+                    <span class="oscillator-key oscillator-signal">%D <strong data-reading="stochasticSignal"></strong></span>
+                  </div>
+                </figcaption>
+                <canvas role="img" aria-label="Daily Stochastic percent K and D with reference levels at 20 and 80"></canvas>
+                <p class="fine-print" hidden>Stochastic needs at least 14 daily bars with a price range. %D needs three available %K readings.</p>
+              </figure>
+              <p class="oscillator-dates fine-print"><time></time><time></time></p>
+            </div>
+          </div>
+        </section>
       </section>
       <div class="side-stack">
         <section class="panel" id="analytics" aria-labelledby="analytics-title">
@@ -93,7 +137,7 @@
               <div><dt>Daily volatility (20)</dt><dd data-indicator="dailyVolatility" data-percent></dd></div>
               <div><dt>Maximum drawdown</dt><dd data-indicator="drawdown" data-percent></dd></div>
             </dl>
-            <details class="analytics-import">
+            <details class="analytics-import" id="analytics-import">
               <summary>Import daily prices</summary>
               <p class="fine-print">Use a comma-separated file with date (YYYY-MM-DD), high, low and close columns. The file stays in your browser.</p>
               <input id="analytics-file" aria-label="Import daily prices CSV" type="file" accept=".csv,text/csv">
