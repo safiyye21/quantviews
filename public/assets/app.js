@@ -30,10 +30,39 @@ import './terminal-account.js?v=1';
     });
   }
 
+  function renderStrengthGauge(symbol) {
+    const gauge = $('gauge_container');
+    const config = {
+      symbol, interval: '1m', width: '100%', height: 390, showIntervalTabs: true,
+      displayMode: 'single', locale: 'en', colorTheme: 'dark', isTransparent: false,
+    };
+    mountTradingViewEmbed(gauge, 'technical-analysis', config);
+  }
+
+  function mountTradingViewEmbed(container, name, config) {
+    const widget = document.createElement('div');
+    widget.className = 'tradingview-widget-container';
+    const inner = document.createElement('div');
+    inner.className = 'tradingview-widget-container__widget';
+    const script = document.createElement('script');
+    script.src = `https://s3.tradingview.com/external-embedding/embed-widget-${name}.js`;
+    script.async = true;
+    script.text = JSON.stringify(config);
+    script.addEventListener('error', () => {
+      const unavailable = document.createElement('p');
+      unavailable.className = 'chart-unavailable';
+      unavailable.textContent = 'The TradingView widget could not be loaded.';
+      widget.replaceWith(unavailable);
+    });
+    widget.append(inner, script);
+    container.replaceChildren(widget);
+  }
+
   function selectChart(symbol) {
     currentSymbol = symbol;
     $('chart-title').textContent = `${symbol.split(':').pop()} · ${symbol}`;
     renderChart(symbol);
+    renderStrengthGauge(symbol);
   }
 
   function openMarket(symbol, listing, target) {
@@ -102,16 +131,7 @@ import './terminal-account.js?v=1';
         width: '100%', height: 520, defaultColumn: 'overview', defaultScreen: 'general',
         market: event.currentTarget.value, showToolbar: true, colorTheme: 'dark', isTransparent: false, locale: 'en',
       };
-      const widget = document.createElement('div');
-      widget.className = 'tradingview-widget-container';
-      const inner = document.createElement('div');
-      inner.className = 'tradingview-widget-container__widget';
-      const script = document.createElement('script');
-      script.src = 'https://s3.tradingview.com/external-embedding/embed-widget-screener.js';
-      script.async = true;
-      script.text = JSON.stringify(config);
-      widget.append(inner, script);
-      source.replaceChildren(widget);
+      mountTradingViewEmbed(source, 'screener', config);
     });
 
     $('btn-long').addEventListener('click', () => setDirection('LONG'));
