@@ -1,0 +1,34 @@
+.intelligence-panel { margin-bottom: 17px; }
+.intelligence-body { padding: 12px 18px; }
+.intelligence-body > p { margin: 0 0 8px; color: var(--muted); font-size: 13px; }
+.intelligence-results, .terminal-overview { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 17px; }
+.intelligence-results { margin: 12px 0; max-height: 390px; overflow: auto; }
+.intelligence-results h3, #analytics-instrument, #terminal-watchlists h3 { margin: 0; font-size: 14px; }
+.intelligence-results ul, .terminal-holdings, #terminal-watchlists ul { list-style: none; padding: 0; margin: 0; }
+.intelligence-results li, .terminal-holdings > article, #terminal-watchlists li { border-bottom: 1px solid var(--line); padding: 8px 0; overflow-wrap: anywhere; }
+.result-actions, .research-links { display: flex; flex-wrap: wrap; gap: 5px 12px; }
+.intelligence-results p, .intelligence-results small, .intelligence-body details, .analytics-import { color: var(--muted); font-size: 12px; }
+.intelligence-results small { display: block; }
+.intelligence-body details summary, .analytics-import summary { width: fit-content; color: var(--blue); cursor: pointer; }
+.intelligence-results li .text-button { padding: 0; }
+.intelligence-results .fine-print, #analytics-status { margin: 4px 0 10px; }
+.indicator-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: var(--line); margin: 0 0 12px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.indicator-metrics div { padding: 6px 10px; background: #111925; }
+.indicator-metrics dt { font-size: 11px; color: var(--muted); }
+.indicator-metrics dd { margin: 0; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.analytics-import input { width: 100%; font-size: 12px; }
+.terminal-overview { margin-top: 17px; }
+.market-movers-frame { min-height: 330px; background: var(--bg); }
+#terminal-watchlists:not(:empty) { margin-top: 16px; }
+.intelligence-panel, #analytics { scroll-margin-top: 12px; }
+
+@media (max-width: 650px) {
+  .intelligence-results, .terminal-overview { grid-template-columns: 1fr; }
+}
+
+.chart-panel .panel-heading > div { min-width: 0; overflow-wrap: anywhere; }
+.chart-unavailable { padding: 14px 18px; margin: 0; color: var(--muted); }
+
+@media (max-width: 420px) {
+  .chart-panel .panel-heading { flex-wrap: wrap; }
+}

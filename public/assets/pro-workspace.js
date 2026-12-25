@@ -164,6 +164,7 @@ function renderPortfolios() {
     return;
   }
 
+  const valuations = new Map(data.valuations.map(item => [item.id, item]));
   const grouped = new Map(data.portfolios.map(portfolio => [portfolio.id, []]));
   for (const record of data.holdings) grouped.get(record.portfolioId)?.push(record);
 
@@ -177,10 +178,14 @@ function renderPortfolios() {
       return section;
     }
     const { currency } = portfolio;
-    const totalValue = records.reduce((total, record) => total + record.mark * record.units, 0);
-    const totalNet = round(records.reduce((total, record) => total + (record.mark - record.cost) * record.units, 0));
-    const totals = element('p', money(totalValue, currency) + ' value · ', 'portfolio-totals');
-    totals.append(element('span', money(totalNet, currency) + ' unrealised P&L', tone(totalNet)));
+    const valuation = valuations.get(portfolio.id);
+    const totals = element('p', money(valuation.value, currency) + ' value · ', 'portfolio-totals');
+    totals.append(element('span', money(valuation.change, currency) + ' unrealised P&L', tone(valuation.change)));
+    if (valuation.returnPercent !== null) {
+      totals.append(element('span', ' (' + valuation.returnPercent.toFixed(2) + '%)', tone(valuation.change)));
+    }
+    const basis = element('p', 'Cost basis ' + money(valuation.cost, currency)
+      + ' · Oldest price ' + formatDate.format(new Date(valuation.oldestMark)), 'fine-print');
     const rows = records.map(record => {
       const holding = element('div', record.symbol);
       holding.append(element('span', record.units + ' units', 'record-detail'));
@@ -189,7 +194,7 @@ function renderPortfolios() {
       const net = round((record.mark - record.cost) * record.units);
       return [holding, mark, element('span', money(net, currency), tone(net)), recordActions('holdings', record)];
     });
-    section.append(totals, table(['Holding', 'Price entered', 'Unrealised P&L', 'Actions'], rows));
+    section.append(totals, basis, table(['Holding', 'Price entered', 'Unrealised P&L', 'Actions'], rows));
     return section;
   });
   container.replaceChildren(...sections);

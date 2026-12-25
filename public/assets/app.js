@@ -1,15 +1,25 @@
+import { setupSearch } from './intelligence.js?v=1';
+import { analyticsMarket, loadAnalytics } from './terminal-analytics.js?v=1';
+import './terminal-account.js?v=1';
+
 (() => {
   'use strict';
   let positionType = 'LONG';
   let currentSymbol = 'OANDA:XAUUSD';
   const $ = (id) => document.getElementById(id);
-  const money = (value) => '$' + value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  function money(value) {
+    const currency = $('calc-currency').value;
+    return value.toLocaleString(currency === 'USD' ? 'en-US' : 'en-GB', { style: 'currency', currency });
+  }
 
   function renderChart(symbol) {
     const chart = $('tradingview_chart');
     chart.replaceChildren();
     if (!window.TradingView || typeof window.TradingView.widget !== 'function') {
-      chart.textContent = 'The chart provider could not be loaded. Please check your connection and try again.';
+      const unavailable = document.createElement('p');
+      unavailable.className = 'chart-unavailable';
+      unavailable.textContent = 'The chart provider could not be loaded. Please check your connection and try again.';
+      chart.append(unavailable);
       return;
     }
     const study = $('chart-study').value;
@@ -20,55 +30,54 @@
     });
   }
 
-  function renderTradingView(symbol) {
+  function selectChart(symbol) {
     currentSymbol = symbol;
     $('chart-title').textContent = `${symbol.split(':').pop()} · ${symbol}`;
     renderChart(symbol);
-    const gauge = $('gauge_container');
-    gauge.replaceChildren();
-    const wrapper = document.createElement('div');
-    wrapper.className = 'tradingview-widget-container';
-    const inner = document.createElement('div');
-    inner.className = 'tradingview-widget-container__widget';
-    wrapper.append(inner);
-    const script = document.createElement('script');
-    script.src = 'https://s3.tradingview.com/external-embedding/embed-widget-technical-analysis.js';
-    script.async = true;
-    script.text = JSON.stringify({ interval: '1m', width: '100%', isTransparent: false, height: 390, symbol, showIntervalTabs: true, displayMode: 'single', locale: 'en', colorTheme: 'dark' });
-    wrapper.append(script);
-    gauge.append(wrapper);
   }
 
-  function normaliseSymbol(value) {
+  function openMarket(symbol, listing, target) {
+    if (symbol) selectChart(symbol);
+    loadAnalytics(listing ? { ...listing, label: listing.label ?? listing.symbol + ' · ' + listing.exchange } : analyticsMarket(symbol));
+    if (target) {
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: 'start' });
+    }
+  }
+
+  function directSymbol(value) {
     const input = value.trim().toUpperCase();
-    if (!input) return null;
-    if (input.includes(':')) return /^[A-Z0-9._-]+:[A-Z0-9._-]+$/.test(input) ? input : null;
+    if (/^[A-Z0-9._-]{1,16}:[A-Z0-9._-]{1,24}$/.test(input)) return input;
     const aliases = { GOLD: 'OANDA:XAUUSD', XAU: 'OANDA:XAUUSD', XAUUSD: 'OANDA:XAUUSD', SILVER: 'OANDA:XAGUSD', XAG: 'OANDA:XAGUSD', BTC: 'BITSTAMP:BTCUSD', BITCOIN: 'BITSTAMP:BTCUSD', SPX: 'FOREXCOM:SPXUSD', SP500: 'FOREXCOM:SPXUSD', NASDAQ100: 'FOREXCOM:NSXUSD', EURUSD: 'FX_IDC:EURUSD' };
-    if (aliases[input]) return aliases[input];
-    if (/^[A-Z0-9._-]{1,20}$/.test(input)) return `NASDAQ:${input}`;
-    return null;
+    return Object.hasOwn(aliases, input) ? aliases[input] : null;
   }
 
   function calculate() {
     const entry = $('calc-entry').valueAsNumber;
     const exit = $('calc-exit').valueAsNumber;
     const units = $('calc-size').valueAsNumber;
+    const instrument = $('calc-instrument').value;
+    const futures = instrument === 'futures';
     const leverage = Number($('calc-leverage').value);
+    const multiplier = instrument === 'spot' ? 1 : $('calc-multiplier').valueAsNumber;
     const fees = Number($('calc-fees').value);
     const error = $('calc-error');
-    const values = [entry, exit, units, leverage, fees];
-    if (values.some((v) => !Number.isFinite(v)) || entry <= 0 || exit < 0 || units <= 0 || leverage < 1 || fees < 0) {
+    const positionValue = entry * units * multiplier;
+    const margin = futures ? $('calc-contract-margin').valueAsNumber * units : positionValue / leverage;
+    const grossPnl = (positionType === 'LONG' ? exit - entry : entry - exit) * units * multiplier;
+    const netPnl = grossPnl - fees;
+    const returnOnMargin = (netPnl / margin) * 100;
+    const values = [entry, exit, units, fees, multiplier, positionValue, margin, netPnl, returnOnMargin];
+    if (values.some(v => !Number.isFinite(v)) || entry <= 0 || (exit < 0 && !futures)
+      || units <= 0 || (futures && !Number.isInteger(units)) || multiplier <= 0 || fees < 0 || margin <= 0) {
       error.hidden = false;
-      error.textContent = 'Enter valid positive prices and units. Fees cannot be negative.';
+      error.textContent = futures
+        ? 'Enter a positive entry price, whole contracts, contract multiplier and margin. Fees cannot be negative.'
+        : 'Enter valid prices, position size and units per lot where applicable. Fees cannot be negative.';
       ['res-total', 'res-margin', 'res-profit', 'res-roi'].forEach((id) => $(id).textContent = '—');
       return;
     }
     error.hidden = true;
-    const positionValue = entry * units;
-    const grossPnl = (positionType === 'LONG' ? exit - entry : entry - exit) * units;
-    const netPnl = grossPnl - fees;
-    const margin = positionValue / leverage;
-    const returnOnMargin = margin > 0 ? (netPnl / margin) * 100 : 0;
     $('res-total').textContent = money(positionValue);
     $('res-margin').textContent = money(margin);
     $('res-profit').textContent = `${netPnl >= 0 ? '+' : '−'}${money(Math.abs(netPnl))}`;
@@ -80,19 +89,12 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     $('year').textContent = new Date().getFullYear();
-    const tickerInput = $('ticker-input');
-    tickerInput.addEventListener('input', () => tickerInput.setCustomValidity(''));
-    $('symbol-search').addEventListener('submit', (event) => {
-      event.preventDefault();
-      const symbol = normaliseSymbol(tickerInput.value);
-      if (!symbol) {
-        tickerInput.setCustomValidity('Enter a valid symbol, such as GOLD or NASDAQ:NVDA.');
-        tickerInput.reportValidity();
-        return;
-      }
-      renderTradingView(symbol);
+    setupSearch({
+      directSymbol,
+      openChart: (symbol, listing) => openMarket(symbol, listing, $('chart-title')),
+      openAnalytics: (listing, symbol) => openMarket(symbol, listing, $('analytics-title')),
     });
-    document.querySelectorAll('[data-symbol]').forEach((button) => button.addEventListener('click', () => renderTradingView(button.dataset.symbol)));
+    document.querySelectorAll('[data-symbol]').forEach(button => button.addEventListener('click', () => openMarket(button.dataset.symbol)));
     $('chart-study').addEventListener('change', () => renderChart(currentSymbol));
     $('screener-market').addEventListener('change', (event) => {
       const source = $('screener-frame');
@@ -114,7 +116,21 @@
 
     $('btn-long').addEventListener('click', () => setDirection('LONG'));
     $('btn-short').addEventListener('click', () => setDirection('SHORT'));
-    ['calc-entry', 'calc-exit', 'calc-size', 'calc-leverage', 'calc-fees'].forEach((id) => $(id).addEventListener('input', calculate));
+    ['calc-entry', 'calc-exit', 'calc-size', 'calc-multiplier', 'calc-contract-margin', 'calc-fees'].forEach(id => $(id).addEventListener('input', calculate));
+    $('calc-currency').addEventListener('change', calculate);
+    $('calc-instrument').addEventListener('change', () => {
+      const instrument = $('calc-instrument').value;
+      const futures = instrument === 'futures';
+      $('calc-size-label').textContent = futures ? 'Contracts' : instrument === 'forex' ? 'Lots' : 'Units / shares';
+      $('calc-size').step = futures ? '1' : 'any';
+      $('calc-exit').min = futures ? '' : '0';
+      $('calc-multiplier-field').hidden = instrument === 'spot';
+      $('calc-multiplier-label').textContent = futures ? 'Value per price point' : 'Units per lot';
+      $('calc-multiplier').value = instrument === 'forex' ? '100000' : '';
+      $('calc-leverage-field').hidden = futures;
+      $('calc-contract-margin-field').hidden = !futures;
+      calculate();
+    });
     $('calc-leverage').addEventListener('change', calculate);
     function setDirection(direction) {
       positionType = direction;
@@ -128,6 +144,6 @@
     }
     calculate();
     const requested = new URLSearchParams(location.search).get('symbol');
-    renderTradingView((requested && normaliseSymbol(requested)) || currentSymbol);
+    openMarket((requested && directSymbol(requested)) || currentSymbol);
   });
 })();

@@ -1,4 +1,4 @@
-import { clearWorkspace, loadWorkspace } from './pro-workspace.js?v=3';
+import { clearWorkspace, loadWorkspace } from './pro-workspace.js?v=4';
 
 import { api, notify } from './pro-api.js?v=1';
 const accountPanel = document.querySelector('#account-panel');

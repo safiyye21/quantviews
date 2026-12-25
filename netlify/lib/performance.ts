@@ -46,3 +46,25 @@ export function performanceByCurrency(trades: Trade[]) {
     };
   });
 }
+
+export function portfolioSummaries(
+  portfolios: { id: string; name: string; currency: string }[],
+  holdings: { portfolioId: string; units: number; cost: number; mark: number; markedOn: string }[],
+) {
+  const rows = new Map(portfolios.map(portfolio => [portfolio.id, {
+    id: portfolio.id, name: portfolio.name, currency: portfolio.currency,
+    count: 0, cost: 0, value: 0, oldestMark: '',
+  }]));
+  for (const holding of holdings) {
+    const row = rows.get(holding.portfolioId);
+    if (!row) continue;
+    row.count += 1;
+    row.cost += holding.units * holding.cost;
+    row.value += holding.units * holding.mark;
+    if (!row.oldestMark || holding.markedOn < row.oldestMark) row.oldestMark = holding.markedOn;
+  }
+  return [...rows.values()].map(row => {
+    const change = rounded(row.value - row.cost);
+    return { ...row, change, returnPercent: row.cost > 0 ? 100 * change / row.cost : null };
+  });
+}

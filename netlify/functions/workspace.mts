@@ -4,7 +4,7 @@ import { and, asc, desc, eq } from 'drizzle-orm';
 import { database } from '../../db/index.js';
 import { holdings, portfolios, trades } from '../../db/schema.js';
 import { billingMode, getMembership, requirePremium } from '../lib/billing.js';
-import { performanceByCurrency } from '../lib/performance.js';
+import { performanceByCurrency, portfolioSummaries } from '../lib/performance.js';
 import { checkOrigin, failure, json, objectBody, RequestError, text } from '../lib/http.js';
 
 const currencies = new Set(['USD', 'GBP', 'EUR', 'JPY', 'CHF', 'CAD', 'AUD', 'NZD']);
@@ -79,13 +79,17 @@ export default async (request: Request, context: Context) => {
     const db = database();
     if (method === 'GET' && !resource) {
       const membership = await getMembership(db, ownerId, billingMode(context));
+      const terminal = new URL(request.url).searchParams.get('view') === 'terminal';
       const [tradeRows, portfolioRows, holdingRows] = await Promise.all([
-        db.select().from(trades).where(eq(trades.ownerId, ownerId)).orderBy(desc(trades.closedOn), asc(trades.id)),
+        terminal ? [] : db.select().from(trades).where(eq(trades.ownerId, ownerId)).orderBy(desc(trades.closedOn), asc(trades.id)),
         membership.active ? db.select().from(portfolios).where(eq(portfolios.ownerId, ownerId)).orderBy(asc(portfolios.createdAt)) : [],
         membership.active ? db.select().from(holdings).where(eq(holdings.ownerId, ownerId)).orderBy(asc(holdings.symbol)) : [],
       ]);
+      const valuations = portfolioSummaries(portfolioRows, holdingRows);
+      if (terminal) return json({ membership: { active: membership.active, available: membership.available }, valuations });
       return json({
         membership,
+        valuations,
         performance: membership.active ? performanceByCurrency(tradeRows) : [],
         trades: tradeRows.map(publicRecord),
         portfolios: portfolioRows.map(publicRecord),
