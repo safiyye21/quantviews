@@ -18,23 +18,24 @@ function ema(values, period) {
 }
 
 function relativeStrength(closes, period) {
-  if (closes.length <= period) return null;
-  const changes = closes.slice(1).map((value, index) => value - closes[index]);
   let gain = 0;
   let loss = 0;
-  changes.forEach((change, index) => {
+  return closes.map((value, index) => {
+    if (index === 0) return null;
+    const change = value - closes[index - 1];
     const up = Math.max(0, change);
     const down = Math.max(0, -change);
-    if (index < period) {
+    if (index <= period) {
       gain += up / period;
       loss += down / period;
     } else {
       gain = (gain * (period - 1) + up) / period;
       loss = (loss * (period - 1) + down) / period;
     }
+    if (index < period) return null;
+    if (loss === 0) return gain === 0 ? 50 : 100;
+    return 100 - 100 / (1 + gain / loss);
   });
-  if (loss === 0) return gain === 0 ? 50 : 100;
-  return 100 - 100 / (1 + gain / loss);
 }
 
 export function indicators(bars) {
@@ -42,8 +43,8 @@ export function indicators(bars) {
   const fast = ema(closes, 12);
   const slow = ema(closes, 26);
   const macd = slow.map((value, index) => value === null ? null : fast[index] - value);
-  const signal = ema(macd, 9).at(-1);
-  const macdValue = macd.at(-1);
+  const signal = ema(macd, 9);
+  const histogram = macd.map((value, index) => signal[index] === null ? null : value - signal[index]);
   const stochastic = bars.map((bar, index) => {
     if (index < 13) return null;
     const window = bars.slice(index - 13, index + 1);
@@ -65,12 +66,7 @@ export function indicators(bars) {
   }
 
   return {
-    rsi: relativeStrength(closes, 14),
-    macd: macdValue,
-    signal,
-    histogram: macdValue === null || signal === null ? null : macdValue - signal,
-    stochastic: stochastic.at(-1),
-    stochasticSignal: sma(stochastic, 3).at(-1),
+    oscillators: { rsi: relativeStrength(closes, 14), macd, signal, histogram, stochastic, stochasticSignal: sma(stochastic, 3) },
     sma20: sma(closes, 20).at(-1),
     sma50: sma(closes, 50).at(-1),
     dailyVolatility,

@@ -1,27 +1,42 @@
-import { indicators, readDailyCsv } from './indicators.js?v=1';
+import { indicators, readDailyCsv } from './indicators.js?v=2';
+import { hideOscillators, showOscillators } from './oscillator-charts.js?v=1';
 
 const status = document.querySelector('#analytics-status');
 const title = document.querySelector('#analytics-instrument');
 const metrics = document.querySelector('#indicator-metrics');
+const oscillatorStatus = document.querySelector('#oscillator-status');
 const upload = document.querySelector('#analytics-file');
 const number = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 8 });
+const oscillatorNumber = new Intl.NumberFormat('en-GB', { maximumSignificantDigits: 5, notation: 'standard' });
 let pending;
 
-function begin() {
+function setStatus(message) {
+  status.textContent = message;
+  oscillatorStatus.textContent = title.textContent + ' · ' + message;
+}
+
+function begin(label, message) {
   pending?.abort();
   pending = new AbortController();
   metrics.hidden = true;
+  hideOscillators();
+  title.textContent = label;
+  setStatus(message);
   return pending.signal;
 }
 
 function show(bars, source) {
-  const data = indicators(bars);
+  const { oscillators, ...summary } = indicators(bars);
   for (const value of metrics.querySelectorAll('[data-indicator]')) {
-    const amount = data[value.dataset.indicator];
+    const indicator = value.dataset.indicator;
+    const amount = oscillators[indicator]?.at(-1) ?? summary[indicator];
     value.textContent = Number.isFinite(amount) ? number.format(amount) + (value.hasAttribute('data-percent') ? '%' : '') : '—';
   }
   status.textContent = source + ' · ' + bars.length + ' daily bars · Latest ' + bars.at(-1).date
     + (bars.length < 50 ? ' · Some lookbacks need more history.' : '');
+  const visibleBars = bars.slice(-90);
+  oscillatorStatus.textContent = title.textContent + ' · ' + source + ' · Last ' + visibleBars.length + ' daily bars';
+  showOscillators(visibleBars, oscillators, oscillatorNumber);
   metrics.hidden = false;
 }
 
@@ -50,10 +65,8 @@ export function analyticsMarket(chart) {
 }
 
 export async function loadAnalytics(market) {
-  const signal = begin();
+  const signal = begin(market.label, 'Loading daily prices…');
   upload.value = '';
-  title.textContent = market.label;
-  status.textContent = 'Loading daily prices…';
   const filters = new URLSearchParams({ symbol: market.symbol });
   if (market.mic) filters.set('mic', market.mic);
   else if (market.exchange && !market.venue) filters.set('exchange', market.exchange);
@@ -68,8 +81,9 @@ export async function loadAnalytics(market) {
     if (!signal.aborted) show(result.bars, result.source);
   } catch (error) {
     if (!signal.aborted) {
-      status.textContent = (error instanceof TypeError || error instanceof SyntaxError
-        ? 'Daily prices could not be loaded.' : error.message) + ' You can import a CSV below.';
+      const message = error instanceof TypeError || error instanceof SyntaxError
+        ? 'Daily prices could not be loaded.' : error.message;
+      setStatus(message + ' You can import a CSV.');
     }
   }
 }
@@ -77,14 +91,16 @@ export async function loadAnalytics(market) {
 upload.addEventListener('change', async () => {
   const file = upload.files[0];
   if (!file) return;
-  const signal = begin();
-  title.textContent = 'Imported daily prices';
-  status.textContent = 'Reading ' + file.name + '…';
+  const signal = begin('Imported daily prices', 'Reading ' + file.name + '…');
   try {
     if (file.size > 500_000) throw new Error('Choose a CSV under 500 KB.');
     const bars = readDailyCsv(await file.text());
     if (!signal.aborted) show(bars, file.name);
   } catch (error) {
-    if (!signal.aborted) status.textContent = error.message;
+    if (!signal.aborted) setStatus(error.message);
   }
+});
+
+document.querySelector('#oscillator-import').addEventListener('click', () => {
+  upload.closest('details').open = true;
 });
