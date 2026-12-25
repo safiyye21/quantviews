@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <meta name="description" content="Size a long or short trade using your risk budget, contract size, fees and currency conversion.">
+  <link rel="canonical" href="https://quantview.co.uk/tools/position-sizing-pro/">
+  <title>Position Sizing Pro | QuantView</title>
+  <link rel="stylesheet" href="/assets/site.css?v=3">
+  <link rel="stylesheet" href="/assets/workspace.css?v=1">
+  <script type="module" src="/assets/calculators.js?v=1"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <a class="brand" href="/"><span class="brand-mark">Q</span><span><strong>QuantView</strong><small>MARKET TOOLS</small></span></a>
+    <a class="header-link" href="/tools/">All tools</a>
+  </header>
+  <main class="page-shell content-page calculator-page" id="main">
+    <h1>Position Sizing Pro</h1>
+    <p>Size a long or short trade using your risk budget, contract size, fees and currency conversion.</p>
+    <div class="calculator-layout">
+      <form class="panel advanced-form" id="advanced-calculator" data-calculator="position-sizing-pro">
+        <div class="form-grid">
+          <label>Account currency<select name="currency"><option value="USD">USD</option><option value="GBP">GBP</option><option value="EUR">EUR</option><option value="JPY">JPY</option><option value="CHF">CHF</option><option value="CAD">CAD</option><option value="AUD">AUD</option><option value="NZD">NZD</option></select></label>
+          <label>Direction<select name="side"><option value="long">Long</option><option value="short">Short</option></select></label>
+          <label>Account balance<input name="balance" type="number" inputmode="decimal" min="0" step="any" value="10000" required></label>
+          <label>Risk per trade (%)<input name="risk" type="number" inputmode="decimal" min="0" max="100" step="any" value="1" required></label>
+          <label>Entry price<input name="entry" type="number" inputmode="decimal" min="0" step="any" value="100" required></label>
+          <label>Stop-loss price<input name="stop" type="number" inputmode="decimal" min="0" step="any" value="98" required></label>
+          <label>Units per contract<input name="multiplier" type="number" inputmode="decimal" min="0" step="any" value="1" required></label>
+          <label>Contract size increment<input name="step" type="number" inputmode="decimal" min="0" step="any" value="1" required></label>
+          <label>Account currency per 1 quote unit<input name="conversion" type="number" inputmode="decimal" min="0" step="any" value="1" required></label>
+          <label>Adverse slippage per unit<input name="slippage" type="number" inputmode="decimal" min="0" step="any" value="0" required></label>
+          <label>Round-trip fees per contract<input name="fees" type="number" inputmode="decimal" min="0" step="any" value="0" required></label>
+          <label>Leverage (×)<input name="leverage" type="number" inputmode="decimal" min="1" step="any" value="1" required></label>
+        </div>
+        <button class="primary-button" type="submit">Calculate position size</button>
+        <p class="field-error" role="alert" hidden></p>
+      </form>
+      <section class="panel calculator-results" aria-labelledby="results-heading" aria-live="polite">
+        <h2 id="results-heading">Estimate</h2>
+        <dl class="calculator-metrics">
+          <div><dt>Tradable contracts</dt><dd data-result="size">—</dd></div>
+          <div><dt>Underlying units</dt><dd data-result="units">—</dd></div>
+          <div><dt>Risk budget</dt><dd data-result="budget">—</dd></div>
+          <div><dt>Estimated loss at stop</dt><dd data-result="risk">—</dd></div>
+          <div><dt>Estimated exposure</dt><dd data-result="exposure">—</dd></div>
+          <div><dt>Estimated margin</dt><dd data-result="margin">—</dd></div>
+        </dl>
+      </section>
+    </div>
+    <p class="fine-print">Fees are in account currency. Use a conversion rate of 1 when your quote and account currencies match. Size rounds down to your broker’s increment. The estimate assumes a linear contract.</p>
+    <p><a href="/risk-disclosure/">Read the risk disclosure</a></p>
+  </main>
+  <footer class="site-footer"><div class="footer-brand">© 2026 QuantView</div><nav aria-label="Footer"><a href="/">Terminal</a><a href="/tools/">Tools</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></nav></footer>
+</body>
+</html>

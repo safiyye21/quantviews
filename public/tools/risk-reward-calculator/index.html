@@ -1,1 +1,52 @@
-<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#000000"><meta name="description" content="Calculate a trade risk/reward ratio from entry, stop-loss and target prices."><link rel="canonical" href="https://quantview.co.uk/tools/risk-reward-calculator/"><title>Risk / reward calculator | QuantView</title><link rel="stylesheet" href="/assets/site.css?v=2"><script src="/assets/tools.js" defer></script></head><body><header class="site-header"><a class="brand" href="/"><span class="brand-mark">Q</span><span><strong>QuantView</strong><small>MARKET TOOLS</small></span></a><a class="header-link" href="/tools/">All tools</a></header><main class="page-shell content-page"><p class="eyebrow">TRADE PLANNING</p><h1>Risk / reward calculator</h1><p>Compare the distance from entry to stop-loss with the distance from entry to target.</p><section class="tool-form"><div class="form-grid"><label>Direction<select id="rr-direction"><option value="long">Long</option><option value="short">Short</option></select></label><label>Entry price<input id="rr-entry" type="number" min="0" step="any" value="100"></label><label>Stop-loss price<input id="rr-stop" type="number" min="0" step="any" value="95"></label><label>Target price<input id="rr-target" type="number" min="0" step="any" value="115"></label></div><button class="primary-button" id="calculate-rr" type="button">Calculate risk / reward</button><div class="tool-output" aria-live="polite"><span>Potential reward / risk</span><strong id="rr-result">3.00 : 1</strong><span id="rr-detail">Risk distance: 5.00 · Reward distance: 15.00</span></div></section><h2>Interpreting the ratio</h2><p>A 3:1 reward-to-risk ratio means the target is three times as far from entry as the stop-loss, measured in price units. It does not indicate the probability of reaching the target or guarantee a profitable outcome.</p><p>Fees, spread, slippage, gaps and position sizing affect realised results.</p><p><a href="/risk-disclosure/">Read the risk disclosure.</a></p></main><footer class="site-footer"><nav><a href="/">Home</a><a href="/tools/">Tools</a><a href="/risk-disclosure/">Risk disclosure</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></nav></footer></body></html>
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <meta name="description" content="Compare a potential loss and gain after round-trip fees, using your entry, stop and target.">
+  <link rel="canonical" href="https://quantview.co.uk/tools/risk-reward-calculator/">
+  <title>Risk / reward calculator | QuantView</title>
+  <link rel="stylesheet" href="/assets/site.css?v=3">
+  <link rel="stylesheet" href="/assets/workspace.css?v=1">
+  <script type="module" src="/assets/calculators.js?v=1"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <a class="brand" href="/"><span class="brand-mark">Q</span><span><strong>QuantView</strong><small>MARKET TOOLS</small></span></a>
+    <a class="header-link" href="/tools/">All tools</a>
+  </header>
+  <main class="page-shell content-page calculator-page" id="main">
+    <h1>Risk / reward calculator</h1>
+    <p>Compare a potential loss and gain after round-trip fees, using your entry, stop and target.</p>
+    <div class="calculator-layout">
+      <form class="panel advanced-form" id="advanced-calculator" data-calculator="risk-reward-calculator">
+        <div class="form-grid">
+          <label>Direction<select name="side"><option value="long">Long</option><option value="short">Short</option></select></label>
+          <label>Quote currency<select name="currency"><option value="USD">USD</option><option value="GBP">GBP</option><option value="EUR">EUR</option><option value="JPY">JPY</option><option value="CHF">CHF</option><option value="CAD">CAD</option><option value="AUD">AUD</option><option value="NZD">NZD</option></select></label>
+          <label>Entry price<input name="entry" type="number" inputmode="decimal" min="0" step="any" value="100" required></label>
+          <label>Stop-loss price<input name="stop" type="number" inputmode="decimal" min="0" step="any" value="95" required></label>
+          <label>Target price<input name="target" type="number" inputmode="decimal" min="0" step="any" value="115" required></label>
+          <label>Units<input name="units" type="number" inputmode="decimal" min="0" step="any" value="1" required></label>
+          <label>Total round-trip fees<input name="fees" type="number" inputmode="decimal" min="0" step="any" value="0" required></label>
+        </div>
+        <button class="primary-button" type="submit">Calculate risk / reward</button>
+        <p class="field-error" role="alert" hidden></p>
+      </form>
+      <section class="panel calculator-results" aria-labelledby="results-heading" aria-live="polite">
+        <h2 id="results-heading">Estimate</h2>
+        <dl class="calculator-metrics">
+          <div><dt>Potential reward / risk</dt><dd data-result="ratio">—</dd></div>
+          <div><dt>Estimated loss at stop</dt><dd data-result="risk">—</dd></div>
+          <div><dt>Estimated gain at target</dt><dd data-result="reward">—</dd></div>
+          <div><dt>Break-even win rate</dt><dd data-result="breakeven">—</dd></div>
+        </dl>
+      </section>
+    </div>
+    <p class="fine-print">The break-even win rate assumes every trade exits at the entered stop or target with the same fees. Calculations assume a linear instrument and exclude spread, slippage and financing.</p>
+    <p><a href="/risk-disclosure/">Read the risk disclosure</a></p>
+  </main>
+  <footer class="site-footer"><div class="footer-brand">© 2026 QuantView</div><nav aria-label="Footer"><a href="/">Terminal</a><a href="/tools/">Tools</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></nav></footer>
+</body>
+</html>
