@@ -1,11 +1,10 @@
 .intelligence-panel { margin-bottom: 17px; }
 .intelligence-body { padding: 12px 18px; }
 .intelligence-body > p { margin: 0 0 8px; color: var(--muted); font-size: 13px; }
-.intelligence-results, .terminal-overview { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 17px; }
-.intelligence-results { margin: 12px 0; max-height: 390px; overflow: auto; }
-.intelligence-results h3, #analytics-instrument, #terminal-watchlists h3 { margin: 0; font-size: 14px; }
-.intelligence-results ul, .terminal-holdings, #terminal-watchlists ul { list-style: none; padding: 0; margin: 0; }
-.intelligence-results li, .terminal-holdings > article, #terminal-watchlists li { border-bottom: 1px solid var(--line); padding: 8px 0; overflow-wrap: anywhere; }
+.intelligence-results { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 17px; margin: 12px 0; max-height: 390px; overflow: auto; }
+.intelligence-results h3, #analytics-instrument { margin: 0; font-size: 14px; }
+.intelligence-results ul { list-style: none; padding: 0; margin: 0; }
+.intelligence-results li { border-bottom: 1px solid var(--line); padding: 8px 0; overflow-wrap: anywhere; }
 .result-actions, .research-links { display: flex; flex-wrap: wrap; gap: 5px 12px; }
 .intelligence-results p, .intelligence-results small, .intelligence-body details, .analytics-import { color: var(--muted); font-size: 12px; }
 .intelligence-results small { display: block; }
@@ -17,13 +16,12 @@
 .indicator-metrics dt { font-size: 11px; color: var(--muted); }
 .indicator-metrics dd { margin: 0; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .analytics-import input { width: 100%; font-size: 12px; }
-.terminal-overview { margin-top: 17px; }
+#market-movers { margin-top: 17px; }
 .market-movers-frame { min-height: 330px; background: var(--bg); }
-#terminal-watchlists:not(:empty) { margin-top: 16px; }
 .intelligence-panel, #analytics { scroll-margin-top: 12px; }
 
 @media (max-width: 650px) {
-  .intelligence-results, .terminal-overview { grid-template-columns: 1fr; }
+  .intelligence-results { grid-template-columns: 1fr; }
 }
 
 .chart-panel .panel-heading > div { min-width: 0; overflow-wrap: anywhere; }
