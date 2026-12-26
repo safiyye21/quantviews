@@ -1,10 +1,9 @@
 import { RequestError } from './http.js';
-import { quoteSettings } from './quotes.js';
 
 export const marketSymbol = /^[A-Z0-9][A-Z0-9./_-]{0,29}$/;
 
 export async function twelveData(path: 'symbol_search' | 'time_series', params: Record<string, string>) {
-  const key = quoteSettings();
+  const key = Netlify.env.get('TWELVE_DATA_API_KEY');
   if (!key) throw new RequestError(503, 'The market data feed is unavailable.');
 
   const url = new URL('https://api.twelvedata.com/' + path);
