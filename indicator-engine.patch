@@ -1,0 +1,188 @@
+diff --git a/netlify/functions/price-history.mts b/netlify/functions/price-history.mts
+index 2bea0b7..86f65c8 100644
+--- a/netlify/functions/price-history.mts
++++ b/netlify/functions/price-history.mts
+@@ -2,7 +2,7 @@ import type { Config } from '@netlify/functions';
+ import { failure, json, RequestError } from '../lib/http.js';
+ import { marketSymbol, publicMarketJson, twelveData } from '../lib/market-data.js';
+ 
+-type Bar = { date: string; high: number; low: number; close: number };
++type Bar = { date: string; high: number; low: number; close: number; volume?: number };
+ 
+ function cleanBars(bars: Bar[]) {
+   const valid = bars.filter(({ date, high, low, close }) => /^\d{4}-\d{2}-\d{2}$/.test(date)
+@@ -17,7 +17,7 @@ function historyRequest(symbol: string, mic: string, exchange: string) {
+     symbol,
+     ...(mic ? { mic_code: mic } : exchange ? { exchange } : {}),
+     interval: '1day',
+-    outputsize: '250',
++    outputsize: '1000',
+   });
+ }
+ 
+@@ -25,6 +25,7 @@ function barsFrom(data: { values?: unknown; meta?: { currency?: string; currency
+   if (!Array.isArray(data.values)) throw new RequestError(422, 'No daily price history is available for this instrument.');
+   const bars = data.values.map((row: Record<string, unknown>) => ({
+     date: String(row.datetime).slice(0, 10), high: Number(row.high), low: Number(row.low), close: Number(row.close),
++    ...(row.volume != null && { volume: Number(row.volume) }),
+   }));
+   return { bars: cleanBars(bars), source: 'Twelve Data', currency: data.meta?.currency ?? data.meta?.currency_quote };
+ }
+@@ -47,8 +48,8 @@ async function coinbaseHistory(symbol: string) {
+   const rows = await response.json();
+   if (!Array.isArray(rows)) throw new RequestError(503, 'Coinbase daily prices are temporarily unavailable.');
+   const today = new Date().toISOString().slice(0, 10);
+-  const bars = rows.map(([time, low, high, , close]: number[]) => ({
+-    date: new Date(time * 1000).toISOString().slice(0, 10), high, low, close,
++  const bars = rows.map(([time, low, high, , close, volume]: number[]) => ({
++    date: new Date(time * 1000).toISOString().slice(0, 10), high, low, close, volume,
+   })).filter((bar: Bar) => bar.date < today);
+   return { bars: cleanBars(bars).slice(-250), source: 'Coinbase Exchange', currency: 'USD' };
+ }
+diff --git a/public/assets/engine.js b/public/assets/engine.js
+new file mode 100644
+index 0000000..ba5d348
+--- /dev/null
++++ b/public/assets/engine.js
+@@ -0,0 +1,89 @@
++import { indicators, sma, ema } from './indicators.js?v=2';
++
++// Bars are chronological {high, low, close, volume?} on one timeframe. null means not enough data.
++// Wilder smoothing, seeded with a simple average.
++function wilder(values, period) {
++  let sum = 0, count = 0, previous = null;
++  return values.map(value => {
++    if (value === null) return null;
++    if (previous !== null) return previous = (previous * (period - 1) + value) / period;
++    sum += value;
++    return ++count === period ? previous = sum / period : null;
++  });
++}
++
++export function atrAdx(bars, period = 14) {
++  const tr = [], plus = [], minus = [];
++  bars.forEach((bar, i) => {
++    const last = bars[i - 1];
++    tr.push(last ? Math.max(bar.high - bar.low, Math.abs(bar.high - last.close), Math.abs(bar.low - last.close)) : null);
++    const up = last ? bar.high - last.high : 0, down = last ? last.low - bar.low : 0;
++    plus.push(last ? (up > down && up > 0 ? up : 0) : null);
++    minus.push(last ? (down > up && down > 0 ? down : 0) : null);
++  });
++  const atr = wilder(tr, period), p = wilder(plus, period), m = wilder(minus, period);
++  const dx = atr.map((range, i) => range === null ? null : p[i] + m[i] === 0 ? 0 : 100 * Math.abs(p[i] - m[i]) / (p[i] + m[i]));
++  return { atr, adx: wilder(dx, period) };
++}
++
++export function bollinger(closes, period = 20, width = 2) {
++  return sma(closes, period).map((middle, i) => {
++    if (middle === null) return null;
++    const slice = closes.slice(i - period + 1, i + 1);
++    const sd = Math.sqrt(slice.reduce((s, v) => s + (v - middle) ** 2, 0) / period);
++    return { upper: middle + width * sd, middle, lower: middle - width * sd };
++  });
++}
++
++export function stochRsi(rsi, period = 14) {
++  const raw = rsi.map((value, i) => {
++    const slice = rsi.slice(Math.max(0, i - period + 1), i + 1);
++    if (slice.length < period || slice.includes(null)) return null;
++    const low = Math.min(...slice), high = Math.max(...slice);
++    return high === low ? null : 100 * (value - low) / (high - low);
++  });
++  const k = sma(raw, 3);
++  return { k, d: sma(k, 3) };
++}
++
++// Latest volume against the average of the 20 bars before it.
++export function relativeVolume(bars, period = 20) {
++  const slice = bars.slice(-period - 1).map(bar => bar.volume);
++  if (slice.length <= period || !slice.every(v => Number.isFinite(v) && v >= 0)) return null;
++  const average = slice.slice(0, -1).reduce((a, b) => a + b, 0) / period;
++  return average > 0 ? slice.at(-1) / average : null;
++}
++
++export function analyse(bars) {
++  const closes = bars.map(bar => bar.close);
++  const { oscillators: o } = indicators(bars);
++  const { atr, adx } = atrAdx(bars);
++  const stoch = stochRsi(o.rsi);
++  const latest = {
++    rsi: o.rsi.at(-1) ?? null, macd: o.macd.at(-1) ?? null, signal: o.signal.at(-1) ?? null,
++    histogram: o.histogram.at(-1) ?? null, atr: atr.at(-1) ?? null, adx: adx.at(-1) ?? null,
++    stochRsiK: stoch.k.at(-1) ?? null, stochRsiD: stoch.d.at(-1) ?? null,
++    bollinger: bollinger(closes).at(-1) ?? null, relativeVolume: relativeVolume(bars),
++    ema: Object.fromEntries([9, 20, 50, 100, 200].map(n => [n, ema(closes, n).at(-1) ?? null])),
++    sma: Object.fromEntries([20, 50, 100, 200].map(n => [n, sma(closes, n).at(-1) ?? null])),
++  };
++  // Momentum score, -100 to 100: equal-weight mean of RSI, StochRSI and MACD direction.
++  // A description of current momentum, not a buy or sell signal.
++  const { rsi, stochRsiK, histogram } = latest;
++  latest.momentum = [rsi, stochRsiK, histogram].includes(null) ? null
++    : ((rsi - 50) * 2 + (stochRsiK - 50) * 2 + Math.sign(histogram) * 100) / 3;
++  return latest;
++}
++
++// Long-only test of a rule. A signal at one close is traded at the next close, so there is no look-ahead.
++// cost is charged per side as a fraction.
++export function backtest(bars, wantsLong, cost = 0.001) {
++  let equity = 1, held = false, trades = 0;
++  for (let i = 1; i < bars.length; i++) {
++    if (held) equity *= bars[i].close / bars[i - 1].close;
++    const next = Boolean(wantsLong(i - 1));
++    if (next !== held) { equity *= 1 - cost; held = next; if (next) trades++; }
++  }
++  if (held) equity *= 1 - cost;
++  return { returnPct: 100 * (equity - 1), buyHoldPct: 100 * (bars.at(-1).close / bars[0].close * (1 - cost) ** 2 - 1), trades };
++}
+diff --git a/public/assets/indicators.js b/public/assets/indicators.js
+index 8149693..98382c6 100644
+--- a/public/assets/indicators.js
++++ b/public/assets/indicators.js
+@@ -1,5 +1,5 @@
+ // Bars must be in chronological order. An indicator stays unavailable until its lookback is filled.
+-function sma(values, period) {
++export function sma(values, period) {
+   return values.map((_, index) => {
+     if (index < period - 1) return null;
+     const window = values.slice(index - period + 1, index + 1);
+@@ -7,7 +7,7 @@ function sma(values, period) {
+   });
+ }
+ 
+-function ema(values, period) {
++export function ema(values, period) {
+   const initial = sma(values, period);
+   let previous = null;
+   return values.map((value, index) => {
+diff --git a/tests/engine.test.mjs b/tests/engine.test.mjs
+new file mode 100644
+index 0000000..4f8f310
+--- /dev/null
++++ b/tests/engine.test.mjs
+@@ -0,0 +1,26 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { analyse, atrAdx, bollinger, relativeVolume, backtest } from '../public/assets/engine.js';
++
++const rising = Array.from({ length: 260 }, (_, i) => ({ high: i + 11, low: i + 9, close: i + 10, volume: 100 }));
++
++test('steady uptrend', () => {
++  const r = analyse(rising);
++  assert.equal(r.rsi, 100);
++  assert.equal(r.atr, 2);
++  assert.equal(r.adx, 100);
++  assert.equal(r.sma[20], 259.5);
++  assert.equal(r.relativeVolume, 1);
++});
++test('short history gives null, not guesses', () => {
++  const r = analyse(rising.slice(0, 10));
++  assert.deepEqual([r.rsi, r.adx, r.ema[200], r.momentum, r.bollinger], [null, null, null, null, null]);
++});
++test('bollinger on flat prices', () => assert.deepEqual(bollinger(Array(20).fill(5)).at(-1), { upper: 5, middle: 5, lower: 5 }));
++test('missing volume', () => assert.equal(relativeVolume(rising.map(({ volume, ...b }) => b)), null));
++test('flat market ADX', () => assert.equal(atrAdx(Array(40).fill({ high: 2, low: 1, close: 1.5 })).adx.at(-1), 0));
++test('backtest trades on the following close and charges costs', () => {
++  const bars = [10, 20, 30].map(close => ({ close }));
++  assert.equal(backtest(bars, () => true, 0).returnPct, 50);
++  assert.ok(backtest(bars, () => true, 0.01).returnPct < 50);
++});
