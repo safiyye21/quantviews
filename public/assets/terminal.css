@@ -15,6 +15,11 @@
 .indicator-metrics div { padding: 6px 10px; background: #111925; }
 .indicator-metrics dt { font-size: 11px; color: var(--muted); }
 .indicator-metrics dd { margin: 0; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.research-sections { display: grid; gap: 9px; margin: 12px 0; }
+.research-sections section { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: #111925; }
+.research-sections h3 { margin: 0 0 5px; font-size: 13px; }
+.research-sections p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
+.research-sections p + p, .research-sections .research-links { margin-top: 6px; }
 .analytics-import input { width: 100%; font-size: 12px; }
 #market-movers { margin-top: 17px; }
 .market-movers-frame { min-height: 330px; background: var(--bg); }

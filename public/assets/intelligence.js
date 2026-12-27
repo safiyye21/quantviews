@@ -45,7 +45,7 @@ function row(name, details, actions) {
   return item;
 }
 
-export function setupSearch({ directSymbol, openChart, openAnalytics }) {
+export function setupSearch({ directSymbol, openChart, openAnalytics, openCompany }) {
   document.querySelector('#focus-search').addEventListener('click', () => input.focus());
 
   async function search(query) {
@@ -81,8 +81,17 @@ export function setupSearch({ directSymbol, openChart, openAnalytics }) {
       }
       const listed = data.listings.filter(item => item.kind === 'listed');
       const crypto = data.listings.filter(item => item.kind === 'crypto');
+      const markets = data.listings.filter(item => item.kind === 'commodity' || item.kind === 'forex');
       if (listed.length) cards.push(group('Market listings', listed.map(listingRow)));
+      if (markets.length) cards.push(group('Commodities and forex', markets.map(listingRow)));
       if (crypto.length) cards.push(group('Crypto pairs', crypto.map(listingRow)));
+      if (data.companies?.length) cards.push(group('Private companies', data.companies.map(company =>
+        row(company.name, [company.type, 'Market prices and reported financials are not available in this directory'], [
+          button('Open intelligence', () => openCompany(company)),
+          link('Official website ↗', company.website),
+          link('Funding research ↗', 'https://www.crunchbase.com/textsearch?q=' + encodeURIComponent(company.name)),
+          link('News ↗', 'https://news.google.com/search?q=' + encodeURIComponent(company.name)),
+        ]))));
       if (data.entities.length) cards.push(group('Legal entities · GLEIF', data.entities.map(entity =>
         row(entity.name, [entity.lei, entity.jurisdiction || entity.country, entity.status], [
           link('View registry record ↗', 'https://search.gleif.org/#/record/' + encodeURIComponent(entity.lei)),
@@ -91,7 +100,7 @@ export function setupSearch({ directSymbol, openChart, openAnalytics }) {
       results.replaceChildren(...cards);
       results.hidden = cards.length === 0;
 
-      const count = data.listings.length + data.entities.length;
+      const count = data.listings.length + (data.companies?.length ?? 0) + data.entities.length;
       const message = count ? count + (count === 1 ? ' result' : ' results') + ' for ' + query + '.'
         : 'No directory matches for ' + query + '.';
       status.textContent = data.unavailable.length ? message + ' Unavailable source: ' + data.unavailable.join(', ') + '.' : message;

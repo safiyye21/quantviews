@@ -1,5 +1,5 @@
-import { setupSearch } from './intelligence.js?v=1';
-import { analyticsMarket, loadAnalytics } from './terminal-analytics.js?v=3';
+import { setupSearch } from './intelligence.js?v=2';
+import { analyticsMarket, loadAnalytics, showCompanyIntelligence } from './terminal-analytics.js?v=4';
 
 (() => {
   'use strict';
@@ -14,6 +14,7 @@ import { analyticsMarket, loadAnalytics } from './terminal-analytics.js?v=3';
   function renderChart(symbol) {
     const chart = $('tradingview_chart');
     chart.replaceChildren();
+    if (!symbol) return;
     if (!window.TradingView || typeof window.TradingView.widget !== 'function') {
       const unavailable = document.createElement('p');
       unavailable.className = 'chart-unavailable';
@@ -76,7 +77,7 @@ import { analyticsMarket, loadAnalytics } from './terminal-analytics.js?v=3';
   function directSymbol(value) {
     const input = value.trim().toUpperCase();
     if (/^[A-Z0-9._-]{1,16}:[A-Z0-9._-]{1,24}$/.test(input)) return input;
-    const aliases = { GOLD: 'OANDA:XAUUSD', XAU: 'OANDA:XAUUSD', XAUUSD: 'OANDA:XAUUSD', SILVER: 'OANDA:XAGUSD', XAG: 'OANDA:XAGUSD', BTC: 'BITSTAMP:BTCUSD', BITCOIN: 'BITSTAMP:BTCUSD', SPX: 'FOREXCOM:SPXUSD', SP500: 'FOREXCOM:SPXUSD', NASDAQ100: 'FOREXCOM:NSXUSD', EURUSD: 'FX_IDC:EURUSD' };
+    const aliases = { GOLD: 'OANDA:XAUUSD', XAU: 'OANDA:XAUUSD', XAUUSD: 'OANDA:XAUUSD', SILVER: 'OANDA:XAGUSD', XAG: 'OANDA:XAGUSD', BTC: 'COINBASE:BTCUSD', BITCOIN: 'COINBASE:BTCUSD', SPX: 'FOREXCOM:SPXUSD', SP500: 'FOREXCOM:SPXUSD', NASDAQ100: 'FOREXCOM:NSXUSD', EURUSD: 'FX_IDC:EURUSD' };
     return Object.hasOwn(aliases, input) ? aliases[input] : null;
   }
 
@@ -121,6 +122,21 @@ import { analyticsMarket, loadAnalytics } from './terminal-analytics.js?v=3';
       directSymbol,
       openChart: (symbol, listing) => openMarket(symbol, listing, $('chart-title')),
       openAnalytics: (listing, symbol) => openMarket(symbol, listing, $('analytics-title')),
+      openCompany: company => {
+        currentSymbol = '';
+        $('chart-title').textContent = company.name + ' · Private company';
+        const chartMessage = document.createElement('p');
+        chartMessage.className = 'chart-unavailable';
+        chartMessage.textContent = 'No public market price chart is available for this private company.';
+        $('tradingview_chart').replaceChildren(chartMessage);
+        const gaugeMessage = document.createElement('p');
+        gaugeMessage.className = 'chart-unavailable';
+        gaugeMessage.textContent = 'A market technical summary is not applicable without a listed price series.';
+        $('gauge_container').replaceChildren(gaugeMessage);
+        showCompanyIntelligence(company);
+        $('analytics-title').focus({ preventScroll: true });
+        $('analytics-title').scrollIntoView({ block: 'start' });
+      },
     });
     document.querySelectorAll('[data-symbol]').forEach(button => button.addEventListener('click', () => openMarket(button.dataset.symbol)));
     $('chart-study').addEventListener('change', () => renderChart(currentSymbol));
