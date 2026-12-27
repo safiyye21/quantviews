@@ -15,17 +15,17 @@
   <link rel="stylesheet" href="/assets/site.css?v=2">
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2142356506761471" crossorigin="anonymous"></script>
   <script src="https://s3.tradingview.com/tv.js" defer></script>
-  <script type="module" src="/assets/app.js?v=9"></script>
+  <script type="module" src="/assets/app.js?v=12"></script>
   <link rel="stylesheet" href="/assets/workspace.css?v=5">
-  <link rel="stylesheet" href="/assets/terminal.css?v=3">
+  <link rel="stylesheet" href="/assets/terminal.css?v=4">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header">
     <a class="brand" href="/" aria-label="QuantView home"><span><strong>QuantView</strong><small>MARKET TERMINAL</small></span></a>
     <form class="symbol-search" id="symbol-search" role="search">
-      <label class="sr-only" for="ticker-input">Search companies, tickers or crypto</label>
-      <input id="ticker-input" name="symbol" type="search" placeholder="Company, ticker or crypto" maxlength="100" autocomplete="off" required>
+      <label class="sr-only" for="ticker-input">Search companies, stocks, commodities, crypto or currency pairs</label>
+      <input id="ticker-input" name="symbol" type="search" placeholder="Company, ticker, commodity or market pair" maxlength="100" autocomplete="off" required>
       <button type="submit">Search</button>
     </form>
     <nav class="terminal-nav" aria-label="Main"><a class="header-link" href="/tools/">Calculators</a><a class="header-link" href="#intelligence">Intelligence</a><a class="header-link" href="#analytics">Analytics</a></nav>
@@ -36,9 +36,9 @@
       <div class="market-note"><span class="status-dot"></span><span>Market data via TradingView · Exchange delays may apply</span></div>
     </section>
     <section class="panel intelligence-panel" id="intelligence" aria-labelledby="intelligence-title">
-      <div class="panel-heading"><h2 id="intelligence-title">QuantView Intelligence</h2><button class="text-button" id="focus-search" type="button">Search companies</button></div>
+      <div class="panel-heading"><h2 id="intelligence-title">QuantView Intelligence</h2><button class="text-button" id="focus-search" type="button">Search instruments</button></div>
       <div class="intelligence-body">
-        <p id="search-status" role="status">Search public listings, legal entities and crypto by name, ticker or LEI.</p>
+        <p id="search-status" role="status">Search companies, stocks, commodities, crypto and currency pairs by name or symbol.</p>
         <div id="search-results" class="intelligence-results" hidden></div>
         <details id="research-sources">
           <summary>Private company and IPO research</summary>
@@ -120,7 +120,8 @@
       </section>
       <div class="side-stack">
         <section class="panel gauge-panel" id="buy-sell-strength" aria-labelledby="buy-sell-strength-title">
-          <div class="panel-heading"><h2 id="buy-sell-strength-title">Buy and Sell Strength</h2></div>
+          <div class="panel-heading"><h2 id="buy-sell-strength-title">External technical summary</h2></div>
+          <p class="fine-print">Third-party TradingView analysis; its methodology may differ from QuantView's historical calculations.</p>
           <div id="gauge_container" class="gauge-frame"></div>
         </section>
         <section class="panel" id="analytics" aria-labelledby="analytics-title">
@@ -139,10 +140,54 @@
               <div><dt>SMA (50)</dt><dd data-indicator="sma50"></dd></div>
               <div><dt>Daily volatility (20)</dt><dd data-indicator="dailyVolatility" data-percent></dd></div>
               <div><dt>Maximum drawdown</dt><dd data-indicator="drawdown" data-percent></dd></div>
+              <div><dt>EMA (9)</dt><dd data-indicator="ema9"></dd></div>
+              <div><dt>EMA (20)</dt><dd data-indicator="ema20"></dd></div>
+              <div><dt>EMA (50)</dt><dd data-indicator="ema50"></dd></div>
+              <div><dt>EMA (100)</dt><dd data-indicator="ema100"></dd></div>
+              <div><dt>EMA (200)</dt><dd data-indicator="ema200"></dd></div>
+              <div><dt>SMA (100)</dt><dd data-indicator="sma100"></dd></div>
+              <div><dt>SMA (200)</dt><dd data-indicator="sma200"></dd></div>
+              <div><dt>Bollinger upper (20, 2)</dt><dd data-indicator="bbUpper"></dd></div>
+              <div><dt>Bollinger middle (20)</dt><dd data-indicator="bbMiddle"></dd></div>
+              <div><dt>Bollinger lower (20, 2)</dt><dd data-indicator="bbLower"></dd></div>
+              <div><dt>ADX (14)</dt><dd data-indicator="adx"></dd></div>
+              <div><dt>ATR (14)</dt><dd data-indicator="atr"></dd></div>
+              <div><dt>Stochastic RSI %K (14, 3)</dt><dd data-indicator="stochRsiK"></dd></div>
+              <div><dt>Stochastic RSI %D (14, 3, 3)</dt><dd data-indicator="stochRsiD"></dd></div>
+              <div><dt>Relative volume (20)</dt><dd data-indicator="relativeVolume" data-multiplier></dd></div>
+              <div><dt>Momentum score (−100 to 100)</dt><dd data-indicator="momentum"></dd></div>
             </dl>
+            <div id="research-sections" class="research-sections" hidden>
+              <section aria-labelledby="technical-research-title">
+                <h3 id="technical-research-title">Technical analysis</h3>
+                <p id="technical-research"></p>
+                <p id="backtest-research" class="fine-print"></p>
+              </section>
+              <section aria-labelledby="fundamentals-research-title">
+                <h3 id="fundamentals-research-title">Fundamentals</h3>
+                <p id="fundamentals-research"></p>
+              </section>
+              <section aria-labelledby="market-research-title">
+                <h3 id="market-research-title">Market intelligence</h3>
+                <p id="market-research"></p>
+                <div class="research-links">
+                  <a id="research-news-link" target="_blank" rel="noopener noreferrer">Search news ↗</a>
+                  <a id="research-funding-link" target="_blank" rel="noopener noreferrer" hidden>Funding research ↗</a>
+                  <a id="research-company-link" target="_blank" rel="noopener noreferrer" hidden>Official website ↗</a>
+                </div>
+              </section>
+              <section aria-labelledby="risk-research-title">
+                <h3 id="risk-research-title">Risk analysis</h3>
+                <p id="risk-research"></p>
+              </section>
+              <section aria-labelledby="conclusion-research-title">
+                <h3 id="conclusion-research-title">QuantView conclusion</h3>
+                <p id="conclusion-research"></p>
+              </section>
+            </div>
             <details class="analytics-import" id="analytics-import">
               <summary>Import daily prices</summary>
-              <p class="fine-print">Use a comma-separated file with date (YYYY-MM-DD), high, low and close columns. The file stays in your browser.</p>
+              <p class="fine-print">Use a comma-separated file with date (YYYY-MM-DD), high, low and close columns. Volume is optional and enables relative-volume analysis. The file stays in your browser.</p>
               <input id="analytics-file" aria-label="Import daily prices CSV" type="file" accept=".csv,text/csv">
             </details>
           </div>
