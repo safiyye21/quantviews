@@ -1,0 +1,130 @@
+diff --git a/public/assets/app.js b/public/assets/app.js
+index 17dfdfc..32f5245 100644
+--- a/public/assets/app.js
++++ b/public/assets/app.js
+@@ -1,5 +1,5 @@
+ import { setupSearch } from './intelligence.js?v=2';
+-import { analyticsMarket, loadAnalytics } from './terminal-analytics.js?v=3';
++import { analyticsMarket, loadAnalytics } from './terminal-analytics.js?v=4';
+ 
+ (() => {
+   'use strict';
+diff --git a/public/assets/engine.js b/public/assets/engine.js
+index ba5d348..24d6207 100644
+--- a/public/assets/engine.js
++++ b/public/assets/engine.js
+@@ -1,4 +1,4 @@
+-import { indicators, sma, ema } from './indicators.js?v=2';
++import { indicators, sma, ema } from './indicators.js?v=3';
+ 
+ // Bars are chronological {high, low, close, volume?} on one timeframe. null means not enough data.
+ // Wilder smoothing, seeded with a simple average.
+diff --git a/public/assets/terminal-analytics.js b/public/assets/terminal-analytics.js
+index 4bb8e20..5085ae6 100644
+--- a/public/assets/terminal-analytics.js
++++ b/public/assets/terminal-analytics.js
+@@ -1,4 +1,5 @@
+-import { indicators, readDailyCsv } from './indicators.js?v=2';
++import { indicators, readDailyCsv, sma } from './indicators.js?v=3';
++import { analyse, backtest } from './engine.js?v=1';
+ import { hideOscillators, showOscillators } from './oscillator-charts.js?v=1';
+ 
+ const status = document.querySelector('#analytics-status');
+@@ -8,6 +9,7 @@ const oscillatorStatus = document.querySelector('#oscillator-status');
+ const upload = document.querySelector('#analytics-file');
+ const number = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 8 });
+ const oscillatorNumber = new Intl.NumberFormat('en-GB', { maximumSignificantDigits: 5, notation: 'standard' });
++const backtestNote = document.querySelector('#backtest-note');
+ let pending;
+ 
+ function setStatus(message) {
+@@ -19,20 +21,39 @@ function begin(label, message) {
+   pending?.abort();
+   pending = new AbortController();
+   metrics.hidden = true;
++  backtestNote.hidden = true;
+   hideOscillators();
+   title.textContent = label;
+   setStatus(message);
+   return pending.signal;
+ }
+ 
+-function show(bars, source) {
++function show(bars, source, currency) {
+   const { oscillators, ...summary } = indicators(bars);
++  const extra = analyse(bars);
++  for (const n of [9, 20, 50, 100, 200]) summary['ema' + n] = extra.ema[n];
++  for (const n of [100, 200]) summary['sma' + n] = extra.sma[n];
++  Object.assign(summary, {
++    bbUpper: extra.bollinger?.upper, bbMiddle: extra.bollinger?.middle, bbLower: extra.bollinger?.lower,
++    adx: extra.adx, atr: extra.atr, stochRsiK: extra.stochRsiK, stochRsiD: extra.stochRsiD,
++    relativeVolume: extra.relativeVolume, momentum: extra.momentum,
++  });
++  // Example rule: hold while the close is above its 50-day average.
++  if (bars.length >= 250) {
++    const closes = bars.map(bar => bar.close);
++    const average = sma(closes, 50);
++    const test = backtest(bars.slice(49), i => closes[i + 49] > average[i + 49]);
++    backtestNote.textContent = 'Backtest of “close above SMA 50” over ' + (bars.length - 49) + ' daily bars: '
++      + test.returnPct.toFixed(1) + '% against ' + test.buyHoldPct.toFixed(1) + '% for buy and hold, '
++      + test.trades + ' trades, 0.1% cost per side. Past results do not predict future returns.';
++    backtestNote.hidden = false;
++  }
+   for (const value of metrics.querySelectorAll('[data-indicator]')) {
+     const indicator = value.dataset.indicator;
+     const amount = oscillators[indicator]?.at(-1) ?? summary[indicator];
+     value.textContent = Number.isFinite(amount) ? number.format(amount) + (value.hasAttribute('data-percent') ? '%' : '') : '—';
+   }
+-  status.textContent = source + ' · ' + bars.length + ' daily bars · Latest ' + bars.at(-1).date
++  status.textContent = source + (currency ? ' · ' + currency : '') + ' · End-of-day data · ' + bars.length + ' daily bars · Latest ' + bars.at(-1).date
+     + (bars.length < 50 ? ' · Some lookbacks need more history.' : '');
+   const visibleBars = bars.slice(-90);
+   oscillatorStatus.textContent = title.textContent + ' · ' + source + ' · Last ' + visibleBars.length + ' daily bars';
+@@ -82,7 +103,7 @@ export async function loadAnalytics(market) {
+     }
+     const result = await response.json();
+     if (!response.ok) throw new Error(result.error);
+-    if (!signal.aborted) show(result.bars, result.source);
++    if (!signal.aborted) show(result.bars, result.source, result.currency);
+   } catch (error) {
+     if (!signal.aborted) {
+       const message = error instanceof TypeError || error instanceof SyntaxError
+diff --git a/public/index.html b/public/index.html
+index 3d74598..742a9bc 100644
+--- a/public/index.html
++++ b/public/index.html
+@@ -15,7 +15,7 @@
+   <link rel="stylesheet" href="/assets/site.css?v=2">
+   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2142356506761471" crossorigin="anonymous"></script>
+   <script src="https://s3.tradingview.com/tv.js" defer></script>
+-  <script type="module" src="/assets/app.js?v=10"></script>
++  <script type="module" src="/assets/app.js?v=11"></script>
+   <link rel="stylesheet" href="/assets/workspace.css?v=5">
+   <link rel="stylesheet" href="/assets/terminal.css?v=3">
+ </head>
+@@ -138,8 +138,25 @@
+               <div><dt>SMA (20)</dt><dd data-indicator="sma20"></dd></div>
+               <div><dt>SMA (50)</dt><dd data-indicator="sma50"></dd></div>
+               <div><dt>Daily volatility (20)</dt><dd data-indicator="dailyVolatility" data-percent></dd></div>
++              <div><dt>EMA (9)</dt><dd data-indicator="ema9"></dd></div>
++              <div><dt>EMA (20)</dt><dd data-indicator="ema20"></dd></div>
++              <div><dt>EMA (50)</dt><dd data-indicator="ema50"></dd></div>
++              <div><dt>EMA (100)</dt><dd data-indicator="ema100"></dd></div>
++              <div><dt>EMA (200)</dt><dd data-indicator="ema200"></dd></div>
++              <div><dt>SMA (100)</dt><dd data-indicator="sma100"></dd></div>
++              <div><dt>SMA (200)</dt><dd data-indicator="sma200"></dd></div>
++              <div><dt>Bollinger upper (20, 2)</dt><dd data-indicator="bbUpper"></dd></div>
++              <div><dt>Bollinger middle</dt><dd data-indicator="bbMiddle"></dd></div>
++              <div><dt>Bollinger lower</dt><dd data-indicator="bbLower"></dd></div>
++              <div><dt>ADX (14)</dt><dd data-indicator="adx"></dd></div>
++              <div><dt>ATR (14)</dt><dd data-indicator="atr"></dd></div>
++              <div><dt>Stochastic RSI %K</dt><dd data-indicator="stochRsiK"></dd></div>
++              <div><dt>Stochastic RSI %D</dt><dd data-indicator="stochRsiD"></dd></div>
++              <div><dt>Relative volume (20)</dt><dd data-indicator="relativeVolume"></dd></div>
++              <div><dt>Momentum score (−100 to 100)</dt><dd data-indicator="momentum"></dd></div>
+               <div><dt>Maximum drawdown</dt><dd data-indicator="drawdown" data-percent></dd></div>
+             </dl>
++            <p id="backtest-note" class="fine-print" hidden></p>
+             <details class="analytics-import" id="analytics-import">
+               <summary>Import daily prices</summary>
+               <p class="fine-print">Use a comma-separated file with date (YYYY-MM-DD), high, low and close columns. The file stays in your browser.</p>
