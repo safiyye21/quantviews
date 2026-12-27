@@ -1,0 +1,93 @@
+diff --git a/netlify/functions/instrument-search.mts b/netlify/functions/instrument-search.mts
+index d698f0c..24e9d20 100644
+--- a/netlify/functions/instrument-search.mts
++++ b/netlify/functions/instrument-search.mts
+@@ -1,4 +1,5 @@
+ import type { Config } from '@netlify/functions';
++import { coreInstruments } from '../lib/instruments.js';
+ import { failure, json, RequestError } from '../lib/http.js';
+ import { marketSymbol, publicMarketJson, twelveData } from '../lib/market-data.js';
+ 
+@@ -136,10 +137,11 @@ export default async (request: Request) => {
+       cryptoPairs(query),
+     ]);
+     const coinbase = crypto.status === 'fulfilled' ? crypto.value : [];
+-    const coinbaseCharts = new Set(coinbase.map(item => item.chart));
++    const core = coreInstruments(query);
++    const providers = [...coinbase, ...(market.status === 'fulfilled' ? market.value : [])];
++    const coreCharts = new Set<string | null>(core.map(item => item.chart));
+     const result = {
+-      listings: [...coinbase, ...(market.status === 'fulfilled'
+-        ? market.value.filter(item => !item.chart || !coinbaseCharts.has(item.chart)) : [])],
++      listings: [...core, ...providers.filter(item => !item.chart || !coreCharts.has(item.chart))],
+       entities: registry.status === 'fulfilled' ? registry.value : [],
+       unavailable: [
+         ...(market.status === 'rejected' ? ['Twelve Data'] : []),
+diff --git a/netlify/lib/instruments.ts b/netlify/lib/instruments.ts
+new file mode 100644
+index 0000000..a0d8284
+--- /dev/null
++++ b/netlify/lib/instruments.ts
+@@ -0,0 +1,26 @@
++// Core instruments that stay searchable when a data provider fails or does not know them.
++// Format: [name, symbol, type, kind, chart, exchange, mic, currency, aliases]
++const rows = [
++  ['NVIDIA', 'NVDA', 'Common Stock', 'listed', 'NASDAQ:NVDA', 'NASDAQ', 'XNGS', 'USD', 'nvidia'],
++  ['Apple', 'AAPL', 'Common Stock', 'listed', 'NASDAQ:AAPL', 'NASDAQ', 'XNGS', 'USD', 'apple'],
++  ['Tesla', 'TSLA', 'Common Stock', 'listed', 'NASDAQ:TSLA', 'NASDAQ', 'XNGS', 'USD', 'tesla'],
++  ['Anthropic', 'ANT', 'Common Stock', 'listed', 'NASDAQ:ANT', 'NASDAQ', 'XNGS', 'USD', 'anthropic'],
++  ['Gold', 'XAU/USD', 'Commodity', 'commodity', 'OANDA:XAUUSD', 'OANDA', '', 'USD', 'gold xauusd'],
++  ['Silver', 'XAG/USD', 'Commodity', 'commodity', 'OANDA:XAGUSD', 'OANDA', '', 'USD', 'silver xagusd'],
++  ['Bitcoin', 'BTC/USD', 'Digital currency', 'crypto', 'COINBASE:BTCUSD', 'Coinbase', '', 'USD', 'bitcoin btc btcusd'],
++  ['Ethereum', 'ETH/USD', 'Digital currency', 'crypto', 'COINBASE:ETHUSD', 'Coinbase', '', 'USD', 'ethereum eth ethusd'],
++  ['Euro / US Dollar', 'EUR/USD', 'Forex', 'forex', 'FX_IDC:EURUSD', 'FX', '', 'USD', 'eurusd euro'],
++  ['British Pound / US Dollar', 'GBP/USD', 'Forex', 'forex', 'FX_IDC:GBPUSD', 'FX', '', 'USD', 'gbpusd pound sterling cable'],
++] as const;
++
++const clean = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, '');
++
++export function coreInstruments(query: string) {
++  const term = clean(query);
++  if (!term) return [];
++  return rows
++    .filter(([, symbol, , , chart, , , , aliases]) =>
++      [clean(symbol), clean(chart), ...aliases.split(' ')].includes(term))
++    .map(([name, symbol, type, kind, chart, exchange, mic, currency]) =>
++      ({ name, symbol, type, kind, chart, exchange, mic, currency, source: 'QuantView directory' }));
++}
+diff --git a/public/assets/app.js b/public/assets/app.js
+index 197ca4d..17dfdfc 100644
+--- a/public/assets/app.js
++++ b/public/assets/app.js
+@@ -1,4 +1,4 @@
+-import { setupSearch } from './intelligence.js?v=1';
++import { setupSearch } from './intelligence.js?v=2';
+ import { analyticsMarket, loadAnalytics } from './terminal-analytics.js?v=3';
+ 
+ (() => {
+diff --git a/public/assets/intelligence.js b/public/assets/intelligence.js
+index 8a6b1ca..0c6ca3f 100644
+--- a/public/assets/intelligence.js
++++ b/public/assets/intelligence.js
+@@ -82,6 +82,8 @@ export function setupSearch({ directSymbol, openChart, openAnalytics }) {
+       const listed = data.listings.filter(item => item.kind === 'listed');
+       const crypto = data.listings.filter(item => item.kind === 'crypto');
+       if (listed.length) cards.push(group('Market listings', listed.map(listingRow)));
++      const markets = data.listings.filter(item => item.kind === 'commodity' || item.kind === 'forex');
++      if (markets.length) cards.push(group('Commodities and forex', markets.map(listingRow)));
+       if (crypto.length) cards.push(group('Crypto pairs', crypto.map(listingRow)));
+       if (data.entities.length) cards.push(group('Legal entities · GLEIF', data.entities.map(entity =>
+         row(entity.name, [entity.lei, entity.jurisdiction || entity.country, entity.status], [
+diff --git a/public/index.html b/public/index.html
+index 2234f91..3d74598 100644
+--- a/public/index.html
++++ b/public/index.html
+@@ -15,7 +15,7 @@
+   <link rel="stylesheet" href="/assets/site.css?v=2">
+   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2142356506761471" crossorigin="anonymous"></script>
+   <script src="https://s3.tradingview.com/tv.js" defer></script>
+-  <script type="module" src="/assets/app.js?v=9"></script>
++  <script type="module" src="/assets/app.js?v=10"></script>
+   <link rel="stylesheet" href="/assets/workspace.css?v=5">
+   <link rel="stylesheet" href="/assets/terminal.css?v=3">
+ </head>
