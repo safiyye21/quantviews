@@ -1,0 +1,139 @@
+.market-guides {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 16px 32px;
+  margin-bottom: 22px;
+  padding: 18px 22px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--blue);
+  border-radius: 10px;
+  background: #0d121b;
+}
+
+.market-guides h2 {
+  margin: 0 0 5px;
+  font-size: 18px;
+}
+
+.market-guides p {
+  max-width: 65ch;
+  margin: 0;
+  color: var(--muted);
+}
+
+.guide-links {
+  display: grid;
+  gap: 5px;
+  padding-left: 18px;
+  margin: 0;
+}
+
+.guide-page {
+  max-width: 760px;
+  padding-top: clamp(30px, 6vw, 68px);
+}
+
+.guide-page h1 {
+  margin: 0 0 16px;
+  font-size: clamp(33px, 6vw, 51px);
+  letter-spacing: -.04em;
+  line-height: 1.06;
+  text-wrap: balance;
+}
+
+.guide-page h2 {
+  margin: 32px 0 10px;
+  font-size: clamp(20px, 4vw, 25px);
+  line-height: 1.2;
+}
+
+.guide-page p,
+.guide-page li {
+  color: #b3bfd0;
+}
+
+.guide-page p {
+  margin: 0 0 14px;
+}
+
+.guide-page .guide-summary {
+  color: var(--text);
+  font-size: 17px;
+}
+
+.guide-header,
+.guide-index {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.guide-page .guide-index {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.guide-index li {
+  padding: 18px 0;
+}
+
+.guide-index li + li {
+  border-top: 1px solid var(--line);
+}
+
+.guide-index h2 {
+  margin: 0 0 6px;
+}
+
+.guide-index p {
+  margin: 0;
+}
+
+.guide-page table {
+  width: 100%;
+  margin: 20px 0;
+  border-collapse: collapse;
+  background: #101722;
+}
+
+.guide-page caption {
+  padding: 0 0 8px;
+  color: var(--muted);
+  text-align: left;
+}
+
+.guide-page th,
+.guide-page td {
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+.guide-page .guide-next {
+  padding: 15px 18px;
+  margin-top: 26px;
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.guide-next h2 {
+  margin-top: 0;
+}
+
+.guide-page .guide-next p:last-child {
+  margin-bottom: 0;
+}
+
+@media (max-width: 650px) {
+  .market-guides {
+    grid-template-columns: 1fr;
+    padding: 16px;
+  }
+
+  .guide-page th,
+  .guide-page td {
+    padding: 7px;
+  }
+}

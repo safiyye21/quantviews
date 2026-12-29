@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Compare potential loss and reward after fees, calculate the break-even win rate, and see how a worse exit changes both.">
+  <link rel="canonical" href="https://www.quantview.co.uk/guides/risk-reward/">
+  <title>How fees change risk and reward | QuantView</title>
+  <link rel="stylesheet" href="/assets/site.css?v=2">
+  <link rel="stylesheet" href="/assets/guides.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <a class="brand" href="/" aria-label="QuantView home"><span><strong>QuantView</strong><small>MARKET TERMINAL</small></span></a>
+    <a class="header-link" href="/guides/">All guides</a>
+  </header>
+  <main id="main" class="page-shell guide-page">
+    <article>
+      <header class="guide-header">
+        <h1>How fees change risk and reward</h1>
+        <p class="guide-summary">The distance from entry to target is only one part of the calculation. Fees increase the loss at the stop and reduce the gain at the target. A worse fill can change the result again.</p>
+      </header>
+      <h2>Calculate the two outcomes separately</h2>
+      <p>Consider a hypothetical long position of 40 shares at £82.40, with a stop at £80.90 and a target at £85.70. Round-trip fees are £8 whichever exit occurs. A stop fill at the expected price loses £1.50 per share, or £60 before fees. Reaching the target earns £3.30 per share, or £132 before fees.</p>
+      <table>
+        <caption>Comparison for the 40-share example</caption>
+        <thead><tr><th scope="col">Outcome</th><th scope="col">Before fees</th><th scope="col">After £8 fees</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Loss at stop</th><td>£60</td><td>£68</td></tr>
+          <tr><th scope="row">Gain at target</th><td>£132</td><td>£124</td></tr>
+          <tr><th scope="row">Reward per £1 of risk</th><td>£2.20</td><td>£1.82</td></tr>
+        </tbody>
+      </table>
+      <p>A short trade uses the same cash-flow logic. The stop is above entry and the target is below. Allow for any extra borrow or financing charges separately when they apply.</p>
+      <h2>Separate break-even arithmetic from the odds of a win</h2>
+      <p>For a model with only these two outcomes, the break-even win rate is the loss divided by the sum of the potential loss and gain. Here it is £68 ÷ (£68 + £124), or 35.42%. The calculation describes what win rate would offset the modelled losses. Estimating the likelihood of the target requires separate evidence about the market and execution.</p>
+      <p>Now assume the stop fills at £80.30. The net loss increases to £92 while the target gain stays at £124. Reward per £1 risk falls to £1.35 and the break-even win rate rises to 42.59%. Partial exits, changing fees and different fill prices create a wider range of outcomes than either simple model.</p>
+      <section class="guide-next" aria-labelledby="try-risk-reward">
+        <h2 id="try-risk-reward">Try both stop prices</h2>
+        <p>In the <a href="/tools/risk-reward-calculator/">risk / reward calculator</a>, choose Long and GBP. Use entry 82.40, stop 80.90, target 85.70, size 40 and fees 8. Calculate again with 80.30 as the stop to model the worse fill. Use the <a href="/guides/position-sizing/">position-sizing guide</a> to see how a more conservative fill assumption can affect quantity.</p>
+      </section>
+    </article>
+  </main>
+  <footer class="site-footer">
+    <nav aria-label="Footer"><a href="/">Terminal</a><a href="/guides/">Guides</a><a href="/risk-disclosure/">Risk disclosure</a></nav>
+    <p>© 2026 QuantView</p>
+  </footer>
+</body>
+</html>

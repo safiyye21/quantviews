@@ -1,4 +1,5 @@
 import type { Config } from '@netlify/functions';
+import { coreInstruments, instrumentKind } from '../lib/instruments.js';
 import { failure, json, RequestError } from '../lib/http.js';
 import { marketSymbol, publicMarketJson, twelveData } from '../lib/market-data.js';
 
@@ -59,7 +60,7 @@ async function listings(query: string) {
       name: item.instrument_name,
       symbol: item.symbol,
       type: item.instrument_type,
-      kind: /digital currency|crypto/i.test(item.instrument_type) ? 'crypto' : 'listed',
+      kind: instrumentKind(item.instrument_type),
       source: 'Twelve Data',
       venue: '',
       exchange: item.exchange,
@@ -136,10 +137,16 @@ export default async (request: Request) => {
       cryptoPairs(query),
     ]);
     const coinbase = crypto.status === 'fulfilled' ? crypto.value : [];
-    const coinbaseCharts = new Set(coinbase.map(item => item.chart));
+    const core = coreInstruments(query);
+    const coreCharts = new Set<string | null>(core.listings.map(item => item.chart));
+    const coreSymbols = new Set(core.listings.map(item => item.symbol.toUpperCase()));
+    const providerListings = [
+      ...coinbase,
+      ...(market.status === 'fulfilled' ? market.value : []),
+    ].filter(item => !coreCharts.has(item.chart) && !coreSymbols.has(item.symbol.toUpperCase()));
     const result = {
-      listings: [...coinbase, ...(market.status === 'fulfilled'
-        ? market.value.filter(item => !item.chart || !coinbaseCharts.has(item.chart)) : [])],
+      listings: [...core.listings, ...providerListings],
+      companies: core.companies,
       entities: registry.status === 'fulfilled' ? registry.value : [],
       unavailable: [
         ...(market.status === 'rejected' ? ['Twelve Data'] : []),

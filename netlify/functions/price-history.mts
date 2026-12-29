@@ -2,11 +2,12 @@ import type { Config } from '@netlify/functions';
 import { failure, json, RequestError } from '../lib/http.js';
 import { marketSymbol, publicMarketJson, twelveData } from '../lib/market-data.js';
 
-type Bar = { date: string; high: number; low: number; close: number };
+type Bar = { date: string; high: number; low: number; close: number; volume?: number };
 
 function cleanBars(bars: Bar[]) {
-  const valid = bars.filter(({ date, high, low, close }) => /^\d{4}-\d{2}-\d{2}$/.test(date)
-    && [high, low, close].every(Number.isFinite) && low > 0 && low <= close && close <= high);
+  const valid = bars.filter(({ date, high, low, close, volume }) => /^\d{4}-\d{2}-\d{2}$/.test(date)
+    && [high, low, close].every(Number.isFinite) && (volume === undefined || (Number.isFinite(volume) && volume >= 0))
+    && low > 0 && low <= close && close <= high);
   if (!valid.length) throw new RequestError(422, 'No daily price history is available for this instrument.');
   const unique = new Map(valid.map(bar => [bar.date, bar]));
   return [...unique.values()].sort((a, b) => a.date.localeCompare(b.date));
@@ -17,15 +18,22 @@ function historyRequest(symbol: string, mic: string, exchange: string) {
     symbol,
     ...(mic ? { mic_code: mic } : exchange ? { exchange } : {}),
     interval: '1day',
-    outputsize: '250',
+    outputsize: '1000',
   });
 }
 
 function barsFrom(data: { values?: unknown; meta?: { currency?: string; currency_quote?: string } }) {
   if (!Array.isArray(data.values)) throw new RequestError(422, 'No daily price history is available for this instrument.');
-  const bars = data.values.map((row: Record<string, unknown>) => ({
-    date: String(row.datetime).slice(0, 10), high: Number(row.high), low: Number(row.low), close: Number(row.close),
-  }));
+  const bars = data.values.map((row: Record<string, unknown>) => {
+    const volume = row.volume == null ? undefined : Number(row.volume);
+    return {
+      date: String(row.datetime).slice(0, 10),
+      high: Number(row.high),
+      low: Number(row.low),
+      close: Number(row.close),
+      ...(volume !== undefined && Number.isFinite(volume) && volume >= 0 ? { volume } : {}),
+    };
+  });
   return { bars: cleanBars(bars), source: 'Twelve Data', currency: data.meta?.currency ?? data.meta?.currency_quote };
 }
 
@@ -47,8 +55,8 @@ async function coinbaseHistory(symbol: string) {
   const rows = await response.json();
   if (!Array.isArray(rows)) throw new RequestError(503, 'Coinbase daily prices are temporarily unavailable.');
   const today = new Date().toISOString().slice(0, 10);
-  const bars = rows.map(([time, low, high, , close]: number[]) => ({
-    date: new Date(time * 1000).toISOString().slice(0, 10), high, low, close,
+  const bars = rows.map(([time, low, high, , close, volume]: number[]) => ({
+    date: new Date(time * 1000).toISOString().slice(0, 10), high, low, close, volume,
   })).filter((bar: Bar) => bar.date < today);
   return { bars: cleanBars(bars).slice(-250), source: 'Coinbase Exchange', currency: 'USD' };
 }

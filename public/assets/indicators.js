@@ -1,5 +1,5 @@
 // Bars must be in chronological order. An indicator stays unavailable until its lookback is filled.
-function sma(values, period) {
+export function sma(values, period) {
   return values.map((_, index) => {
     if (index < period - 1) return null;
     const window = values.slice(index - period + 1, index + 1);
@@ -7,7 +7,7 @@ function sma(values, period) {
   });
 }
 
-function ema(values, period) {
+export function ema(values, period) {
   const initial = sma(values, period);
   let previous = null;
   return values.map((value, index) => {
@@ -78,6 +78,7 @@ export function readDailyCsv(input) {
   const [header, ...rows] = input.trim().split(/\r?\n/).filter(row => row.trim());
   const columns = (header ?? '').split(',').map(name => name.trim().replace(/^"|"$/g, '').toLowerCase());
   const indexes = ['date', 'high', 'low', 'close'].map(name => columns.indexOf(name));
+  const volumeIndex = columns.indexOf('volume');
   if (indexes.some(index => index === -1) || rows.length < 2 || rows.length > 2000) {
     throw new Error('Use a CSV with date, high, low and close columns and 2 to 2,000 daily rows.');
   }
@@ -89,15 +90,17 @@ export function readDailyCsv(input) {
     const high = Number(highText);
     const low = Number(lowText);
     const close = Number(closeText);
+    const volume = volumeIndex < 0 ? undefined : Number(fields[volumeIndex]);
     const time = Date.parse(date);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(time)
       || new Date(time).toISOString().slice(0, 10) !== date || dateSet.has(date)
       || [high, low, close].some(price => !Number.isFinite(price) || price < 1e-12 || price > 1e15)
+      || (volumeIndex >= 0 && (!Number.isFinite(volume) || volume < 0))
       || low > close || close > high) {
       throw new Error('Check row ' + (index + 2) + '. Use unique YYYY-MM-DD dates and positive prices with low ≤ close ≤ high.');
     }
     dateSet.add(date);
-    return { date, high, low, close };
+    return { date, high, low, close, ...(volumeIndex >= 0 ? { volume } : {}) };
   });
   return prices.sort((a, b) => a.date.localeCompare(b.date));
 }
