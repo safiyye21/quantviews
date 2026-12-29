@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Check the source and session of a daily price bar, calculate a moving average and drawdown, and interpret the limits of technical indicators.">
+  <link rel="canonical" href="https://www.quantview.co.uk/guides/daily-charts/">
+  <title>How to read a daily price chart | QuantView</title>
+  <link rel="stylesheet" href="/assets/site.css?v=2">
+  <link rel="stylesheet" href="/assets/guides.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <a class="brand" href="/" aria-label="QuantView home"><span><strong>QuantView</strong><small>MARKET TERMINAL</small></span></a>
+    <a class="header-link" href="/guides/">All guides</a>
+  </header>
+  <main id="main" class="page-shell guide-page">
+    <article>
+      <header class="guide-header">
+        <h1>How to read a daily price chart</h1>
+        <p class="guide-summary">A daily candle summarises one session. Before interpreting an indicator, check which session the candle covers and whether the data feed uses the same symbol, venue and currency as the chart.</p>
+      </header>
+      <h2>Check which price series you are reading</h2>
+      <p>Open a market in the terminal and compare the exchange shown in the chart title with the source and latest date shown in QuantView Analytics. The TradingView chart and the daily analytics can use different feeds. For example, Bitcoin has separate USD markets on Bitstamp and Coinbase. A close or volume reading from one venue can differ from another venue’s reading.</p>
+      <p>A live chart can include a session that is still in progress. For a daily reading, compare completed bars and account for the exchange’s hours, currency and holidays. For shares, check whether the series is adjusted for splits or dividends before interpreting an abrupt move.</p>
+      <h2>Work through five closing prices</h2>
+      <table>
+        <caption>Hypothetical prices for five completed sessions</caption>
+        <thead><tr><th scope="col">Session</th><th scope="col">Close</th><th scope="col">3-session average</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Monday</th><td>£48.60</td><td>—</td></tr>
+          <tr><th scope="row">Tuesday</th><td>£49.10</td><td>—</td></tr>
+          <tr><th scope="row">Wednesday</th><td>£50.30</td><td>£49.33</td></tr>
+          <tr><th scope="row">Thursday</th><td>£47.80</td><td>£49.07</td></tr>
+          <tr><th scope="row">Friday</th><td>£49.50</td><td>£49.20</td></tr>
+        </tbody>
+      </table>
+      <p>Use the last three available closes for each average. Friday ended £0.30 above its moving average, while it was still £0.80 below Wednesday’s close. The largest peak-to-trough drop in the example ran from £50.30 to £47.80, a drawdown of about 4.97%. Friday's recovery did not erase that historical drawdown.</p>
+      <p>QuantView’s 20- and 50-session simple moving averages use the same calculation over more completed observations. A longer window changes more slowly. A blank reading can mean the selected history is too short or the required data is unavailable.</p>
+      <h2>Compare measures that answer different questions</h2>
+      <p>A moving average puts the latest close in context. RSI measures the balance of recent gains and losses on a 0–100 scale. A reading above 70 can persist in a rising market, so one reading gives limited evidence of a reversal. Relative volume adds another check when the feed supplies volume. A reading of 1.4× means the latest recorded volume was 40% above its prior baseline. Keep the venue consistent when you compare volume.</p>
+      <section class="guide-next" aria-labelledby="try-chart">
+        <h2 id="try-chart">Try it in the terminal</h2>
+        <p>Open <a href="/#analytics">QuantView Analytics</a> and check the date of its latest bar. Locate that session on the chart before comparing the indicators. If the data feed is unavailable, you can <a href="/#analytics-import">import daily prices from a CSV</a> with date, high, low and close columns.</p>
+      </section>
+    </article>
+  </main>
+  <footer class="site-footer">
+    <nav aria-label="Footer"><a href="/">Terminal</a><a href="/guides/">Guides</a><a href="/risk-disclosure/">Risk disclosure</a></nav>
+    <p>© 2026 QuantView</p>
+  </footer>
+</body>
+</html>

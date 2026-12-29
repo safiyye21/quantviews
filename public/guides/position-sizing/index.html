@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Work through a position-sizing example that includes a stop, fees, slippage and a price gap. Check the calculation against Position Sizing Pro.">
+  <link rel="canonical" href="https://www.quantview.co.uk/guides/position-sizing/">
+  <title>How to size a position around a stop | QuantView</title>
+  <link rel="stylesheet" href="/assets/site.css?v=2">
+  <link rel="stylesheet" href="/assets/guides.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <a class="brand" href="/" aria-label="QuantView home"><span><strong>QuantView</strong><small>MARKET TERMINAL</small></span></a>
+    <a class="header-link" href="/guides/">All guides</a>
+  </header>
+  <main id="main" class="page-shell guide-page">
+    <article>
+      <header class="guide-header">
+        <h1>How to size a position around a stop</h1>
+        <p class="guide-summary">Position sizing turns an illustrative loss budget into a quantity. The result depends on the distance to the stop, the size of each share or contract, and the costs you allow for.</p>
+      </header>
+      <h2>Calculate the risk budget and cost per share</h2>
+      <p>Suppose a hypothetical GBP account holds £12,400 and the test allocates 0.75% of that balance to a single trade. The budget is £93. The long entry is £47.80 and the stop is £45.35, leaving £2.45 of price risk per share. Allow £0.18 for adverse slippage at the stop and £0.06 per share for round-trip fees. The estimated risk becomes £2.69 per share.</p>
+      <table>
+        <caption>Estimated loss at the planned stop, including the cost assumptions</caption>
+        <thead><tr><th scope="col">Whole shares</th><th scope="col">Estimated loss</th><th scope="col">Against £93 budget</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">34</th><td>£91.46</td><td>£1.54 below</td></tr>
+          <tr><th scope="row">35</th><td>£94.15</td><td>£1.15 above</td></tr>
+        </tbody>
+      </table>
+      <p>Divide £93 by £2.69 and round down to the permitted increment. Here, 34 whole shares fit the budget. The position’s notional exposure at entry is £1,625.20. Exposure, required margin and the estimated stop loss answer different questions. A margin check uses the provider’s rules and can change as the market moves.</p>
+      <h2>Stress-test the fill</h2>
+      <p>Suppose the next available fill after a price gap is £43.90. The price loss is £3.90 per share. With the same £0.06 per share in fees, the 34-share loss comes to £134.64, about £42 more than the £93 budget. Keep the planned stop and the assumed fill separate when you model a gap. A stop-market order can fill worse than its trigger price. A stop-limit order can remain unfilled.</p>
+      <p>For a contract, apply the multiplier from its specification to the price move before converting the result to the account currency. Use the broker’s minimum quantity and increments. If the broker charges a flat ticket fee or a minimum commission, include that fee separately when checking the final quantity.</p>
+      <section class="guide-next" aria-labelledby="try-sizing">
+        <h2 id="try-sizing">Reproduce the example</h2>
+        <p>In <a href="/tools/position-sizing-pro/">Position Sizing Pro</a>, choose GBP and Long. Enter a balance of 12,400, risk of 0.75%, entry of 47.80, and stop of 45.35. Set units per contract, currency conversion and contract increment to 1. Enter 0.06 in round-trip fees per contract and 0.18 in adverse slippage per unit. The tool shows an estimated size of 34 and a modelled loss of £91.46.</p>
+        <p>Once you have a size, <a href="/guides/risk-reward/">compare the loss with a target after fees</a>.</p>
+      </section>
+    </article>
+  </main>
+  <footer class="site-footer">
+    <nav aria-label="Footer"><a href="/">Terminal</a><a href="/guides/">Guides</a><a href="/risk-disclosure/">Risk disclosure</a></nav>
+    <p>© 2026 QuantView</p>
+  </footer>
+</body>
+</html>

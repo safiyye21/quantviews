@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://www.quantview.co.uk/</loc></url>
+  <url><loc>https://www.quantview.co.uk/guides/</loc></url>
+  <url><loc>https://www.quantview.co.uk/guides/daily-charts/</loc></url>
+  <url><loc>https://www.quantview.co.uk/guides/position-sizing/</loc></url>
+  <url><loc>https://www.quantview.co.uk/guides/risk-reward/</loc></url>
   <url><loc>https://www.quantview.co.uk/tools/</loc></url>
   <url><loc>https://www.quantview.co.uk/tools/position-size-calculator/</loc></url>
   <url><loc>https://www.quantview.co.uk/tools/margin-calculator/</loc></url>
